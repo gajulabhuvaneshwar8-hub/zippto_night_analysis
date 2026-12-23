@@ -10,7 +10,7 @@
 
 Zippto launched midnight–4 AM delivery in Week 9 (`2026-09-28 00:00 IST`) across Bengaluru, Mumbai, Gurugram, and Hyderabad, waiving the ₹25 delivery fee for half of users (`21,098` `free_delivery` vs `20,902` `control`).
 
-- **Recommendation:** **Keep night delivery with conditions** — end the ₹25 free-delivery waiver immediately, keep Bengaluru (profitable at ₹25), monitor Mumbai (about break-even, uncertain), and run a 4-week 2-store consolidation pilot in Hyderabad & Gurugram with an explicit stop rule.
+- **Recommendation:** **Keep night delivery with conditions** — end the ₹25 free-delivery waiver immediately, keep Bengaluru (profitable at ₹25), monitor Mumbai (about break-even, uncertain), and run a 4-week consolidation pilot (**`4 → 2` per city; `8 → 4` total** across Hyderabad & Gurugram) with an explicit stop rule.
 - **Why:** Free delivery destroys **₹−12.48/user** in night pre-store margin (`−30.96%`), fails to raise conversion (`p = 0.377`), and its order lift decayed from **+36.57%** (Week 9) to **−0.03%** (Week 16). Fixed store costs (`₹2,060,800` across 896 store-nights) make low-volume 4-store cities (Hyderabad, Gurugram) deeply unprofitable.
 
 ---
@@ -120,7 +120,7 @@ Full table with assumptions: [answers_table.md](answers_table.md). Q1, Q6, Q7, Q
 Evaluated on **all 42,000 assigned users** (ITT, including zero-order users).
 
 - **SRM check:** `21,098` `free_delivery` (50.23%) vs `20,902` `control` (49.77%), `chi2 = 0.9147`, **`p = 0.3389`** → PASS.
-- **Pre-launch balance (Weeks 1–8):** Orders/user (`p = 0.8257`), GMV/user (`p = 0.5337`), pre-store margin/user (`p = 0.4845`), AOV (`p = 0.1381`), and city mix (`p = 0.4925`) all balanced. **Minor flag:** `tenure_days` differed by `−2.95` days (`253.62` vs `256.57`, `p = 0.0088`).
+- **Pre-launch balance (Weeks 1–8):** Orders/user (`p = 0.8257`, `SMD = −0.0021`), GMV/user (`p = 0.5337`, `SMD = −0.0061`), pre-store margin/user (`p = 0.4845`, `SMD = −0.0068`), AOV (`p = 0.1381`, `SMD = −0.0078`), and city mix (`p = 0.4925`) all balanced. **Minor flag:** `tenure_days` differed by `−2.95` days (`253.62` vs `256.57`, `p = 0.0088`, **`SMD = −0.0255`** — well below `|SMD| < 0.05`).
 
 ### Effects (`free_delivery` vs `control`, 5,000-rep Bootstrap 95% CI)
 
@@ -148,7 +148,7 @@ Adjusting for `tenure_days`, `pre_gmv`, and `C(city)` leaves the group effect vi
 - Weekly lift decays linearly at **`−4.26 pp/week` (`r = −0.902`, `p = 0.0022`)**, from **`+36.57%`** (Week 9) to **`+7.47%`** (Week 15, `p = 0.062`) and **`−0.03%`** (Week 16, `p = 0.994`).
 - **8-week counterfactual (conservative):** 100% control loses **`₹−368,266`** vs actual **`₹−631,513`** vs 100% free delivery **`₹−892,316`** (gap: **`−₹524,050`**).
 - **Steady-state counterfactual (Weeks 15–16 × 4 run-rate):** Order lift is **`+3.67%` (95% CI `[−2.30%, +9.63%]`, `p = 0.229`, NS)**; 100% free delivery loses **`₹672,204` more** per 8 weeks than 100% control (95% CI **`[−₹779,208, −₹565,200]`**).
-- **Drop-the-waiver by city (pooled `−6.94%` drop; city × group interaction `p = 0.321`):** Bengaluru **`+₹64,199` (`+₹6.85/order`)** profitable; Mumbai **`+₹1,930` (`+₹0.23/order`)** *about break-even, uncertain* (city-specific `−₹6,086`, 95% CI `[−₹35,844, +₹25,605]`); Hyderabad **`−₹217,190`** and Gurugram **`−₹217,430`** loss-making.
+- **Drop-the-waiver by city (pooled `−6.94%` drop; city × group interaction `p = 0.321`):** Bengaluru **`+₹64,199` (`+₹6.85/order`, Holm `p_orders = 0.0113`, `p_margin = 7.19e-18`)** profitable; Mumbai **`+₹1,930` (`+₹0.23/order`, Holm `p_orders = 8.0e-5`, `p_margin = 9.15e-15`)** *about break-even, uncertain* (city-specific `−₹6,086`, 95% CI `[−₹35,844, +₹25,605]`); Hyderabad **`−₹217,190`** (Holm `p_orders = 0.0558`, `p_margin = 7.02e-12`) and Gurugram **`−₹217,430`** (Holm `p_orders = 0.00044`, `p_margin = 2.39e-7`) loss-making.
 
 ### Threats to Validity
 
@@ -166,7 +166,7 @@ Adjusting for `tenure_days`, `pre_gmv`, and `C(city)` leaves the group effect vi
 ## 6. Limitations
 
 - Night store cost (`₹2,300/store-night`) is modeled as fixed per night; actual marginal staffing/utility elasticity by hour is unavailable.
-- Consolidation scenarios (`2 stores/city`) assume demand transfers without extra rider distance, cancellation, or SLA penalties.
+- Consolidation scenarios (**`4 → 2` per city; `8 → 4` total** across Hyderabad & Gurugram) assume demand transfers without extra rider distance, cancellation, or SLA penalties.
 - No customer-level LTV or acquisition cost outside the 16-week window is available.
 - Dashboard Reconciliation verifies Q10/Q11 from stored `audit_summary.json` (self-consistency check), not by re-reading raw `orders.csv`.
 
@@ -183,7 +183,7 @@ Queries: `sql/07_bonus_day_habit.sql`, `notebooks/run_bonus.py`. All 42,000 assi
 | Night users (`≥1` night order) | 8,968 | 0.43174 | 0.42989 | −0.00185 | −0.43% |
 | Other customers (`0` night orders) | 33,032 | 0.42489 | 0.42966 | +0.00477 | +1.12% |
 
-- **Difference-in-Differences:** **`−0.00663` day orders/customer-week** (95% CI **`[−0.01426, +0.00101]`**, **`p = 0.0889`**, NS; cumulative 8-week diff `−0.053` orders/user). Pre-launch gap slope (`Wks 1–8`): `+0.00024`/user/wk (`p = 0.7944`).
+- **Difference-in-Differences (HC3 SE):** **`−0.00663` day orders/customer-week** (95% CI **`[−0.01426, +0.00101]`**, **`p = 0.0889`**, NS). **Pre-treatment placebo DiD (`Wks 5–8` vs `Wks 1–4`):** `p = 0.7860` (supports parallel trends).
 - **Randomized anchor:** `free_delivery` vs `control` day orders/assigned user = `3.4539` vs `3.4213` (`+0.0326`, `+0.95%`, 95% CI `[−0.0256, +0.0915]`, `p = 0.2752`, NS). *Scope note:* both randomized groups had access to night delivery, so this RCT tests the **fee waiver**, not night ordering itself.
 - **Conclusion:** **No statistically significant change in day ordering** (`DiD −0.0066`, 95% CI `−0.014` to `+0.001`, `p = 0.089`); a **small substitution effect cannot be ruled out**. Night users are defined by post-launch behaviour, so the DiD is subject to **selection bias**.
 
@@ -193,12 +193,12 @@ Queries: `sql/07_bonus_day_habit.sql`, `notebooks/run_bonus.py`. All 42,000 assi
 
 Queries: `sql/08_bonus_forecast.sql`, `notebooks/run_bonus.py`. Backtest: train `Weeks 9–14`, test `Weeks 15–16` (**only 2 test weeks — model selection is weak**).
 
-| Series | Winning Model | Backtest MAE | Backtest MAPE | Wk 17 → 20 Forecast |
-|---|---|---:|---:|---|
-| `free_delivery` | Log-linear decay (OLS) | 74.2 | 4.08% | `1,711 → 1,561` (95% PI `1,366–1,906`) |
-| `control` | Linear trend (OLS) | 30.3 | 1.73% | `1,742 → 1,772` (95% PI `1,591–1,953`) |
+| Series | Winning Model | Backtest MAE / RMSE | Backtest MAPE / WAPE | Wk 17 → 20 Forecast (80% / 95% PI) |
+|---|---|---|---|---|
+| `free_delivery` | Log-linear decay (OLS) | `74.2 / 74.7` | `4.08% / 4.09%` | `1,711 → 1,561` (95% PI `1,366–1,906`) |
+| `control` | Linear trend (OLS) | `30.3 / 37.8` | `1.73% / 1.74%` | `1,742 → 1,772` (95% PI `1,591–1,953`) |
 | **Total (sum of group forecasts)** | `free_delivery + control` | — | — | **`3,453 → 3,333`** (`3,453, 3,412, 3,372, 3,333`) |
-| *Total (naive comparison)* | Naive (last 3 wks mean) | 25.8 | 0.73% | *`3,581` flat (95% PI `3,170–3,992`)* |
+| *Total (naive comparison)* | Naive (last 3 wks mean) | `25.8 / 29.6` | `0.73% / 0.73%` | *`3,581` flat (95% PI `3,170–3,992`)* |
 
 **100%-rollout weekly night margin (fixed store cost `₹257,600/wk`):**
 Group forecasts are scaled to all 42,000 users using **`42,000 / 21,098 = 1.990710`** (`free_delivery`) and **`42,000 / 20,902 = 2.009377`** (`control`).
@@ -207,4 +207,13 @@ Group forecasts are scaled to all 42,000 users using **`42,000 / 21,098 = 1.9907
 
 ![4-week night demand forecast](bonus_forecast_wk17_20.png)
 
-*Limits:* Only **8 weeks** of post-launch data; **2-week backtest** gives weak model selection; no seasonality or holiday adjustment; constant Weeks 9–16 pre-store margin/order assumed.
+*Limits:* Only **8 weeks** of post-launch data; the primary **2-week backtest (`Wks 15–16`)** gives weak model selection. A **5-fold expanding-window 1-step-ahead check (`Wks 12–16`, min 3 train weeks)** confirms OLS sensitivity to small `n`: `Lag-1` wins `free_delivery` (`MAE 75.4` vs log-linear `79.8`) and `total` (`90.2` vs `118.4`), while `Last-3 mean` wins `control` (`32.4` vs linear `53.3`). Lag-1 naive is also benchmarked in `bonus_forecast_backtest.csv`; no seasonality or holiday adjustment; constant Weeks 9–16 pre-store margin/order assumed.
+
+### 7.3 Bonus Stress Test — Consolidation SLA Capacity & Waiver Break-Even
+
+To stress-test consolidating Hyderabad & Gurugram **`4 → 2` per city (`8 → 4` total**, doubling orders/store-night from `~23 → ~45`), we tested all `896` real store-nights (`bonus_consolidation_sla_stress.csv`, `bonus_waiver_breakeven_and_sla.csv`).
+
+- **SLA vs volume:** Store-nights at `10–24 ord/sn` (`n=282`) average **`12.50 min`** (`80.36%` on-time, `₹−1,314.86` profit) vs `45–54 ord/sn` (`n=150`) at **`12.52 min`** (`80.60%` on-time, **`+₹73.12` profit**). Global linear HC3 OLS slope = **`+0.00026 min/extra order` (`p = 0.8912`)** — **however**, a linear fit can mask a non-linear queue cliff above `55+ ord/sn` (`78.54%` on-time, `n = 24`) and does not capture longer delivery radii after halving stores per city, so the 4-week pilot explicitly tracks queue time and trip distance.
+- **Waiver volume-drop break-even:** Night volume would need to fall **`−21.42%`** (`29,343 → 23,059` orders) before ending the waiver stops improving pre-store margin — far beyond the **pooled 8-week (`Wks 9–16`) drop (`−6.94%`, 95% CI `[−9.09%, −4.78%]`)**, the **Weeks 15–16 drop (`−1.81%`, 95% CI `[−4.62%, +1.06%]`)**, and even the worst city-specific CI bound (Gurugram `−14.67%`).
+
+![Consolidation SLA stress test](bonus_consolidation_sla_stress.png)

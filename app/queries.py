@@ -17,6 +17,7 @@ USERS_PQ = (DATA_DIR / "experiment_users.parquet").as_posix()
 ANSWERS_CSV = DATA_DIR / "answers_table.csv"
 AUDIT_JSON = DATA_DIR / "audit_summary.json"
 WEEKLY_LIFT_CSV = DATA_DIR / "m4_weekly_lift.csv"
+WATERFALL_CSV = DATA_DIR / "m1_cleaning_waterfall.csv"
 
 MARGIN_COL_MAP = {
     "Option A — Cost-sheet literal (Primary)": "cm_opt_a",

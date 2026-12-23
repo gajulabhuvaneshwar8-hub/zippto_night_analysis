@@ -1,0 +1,13 @@
+series,model,folds,mae_expanding
+free_delivery,Lag-1 naive,5,75.4
+free_delivery,Last-3 mean,5,107.9
+free_delivery,Linear OLS,5,97.6
+free_delivery,Log-linear OLS,5,79.8
+control,Lag-1 naive,5,47.2
+control,Last-3 mean,5,32.4
+control,Linear OLS,5,53.3
+control,Log-linear OLS,5,53.5
+total,Lag-1 naive,5,90.2
+total,Last-3 mean,5,100.7
+total,Linear OLS,5,118.4
+total,Log-linear OLS,5,112.8

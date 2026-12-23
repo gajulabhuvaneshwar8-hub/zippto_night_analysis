@@ -1,33 +1,45 @@
-# AI Judgment & Verification Report (`M7`)
+# AI Judgment & Verification Post-Mortems (`M7`)
 
-This document summarises where AI accelerated the workflow, how every output was verified independently, and every real error or discrepancy logged in [AI_LOG.md](../AI_LOG.md). No errors have been invented.
-
----
-
-## 1. Where AI Helped (Specific Tasks)
-
-- **Phase 0 profiling:** Wrote `notebooks/phase0_profile.py` to scan all 7 raw files read-only, prove `app` timestamps are IST (`r = −0.0488` raw vs `0.9993` IST), and verify referential integrity across 340,249 rows.
-- **Phase 1 cleaning pipeline:** Authored modular DuckDB SQL (`sql/00_load_raw.sql` to `sql/03_phase1_alternatives.sql`) with explicit staging tables, duplicate tie-breakers, refund attachment, and alternative-choice sensitivity tables.
-- **Phase 2 metrics:** Generated `sql/q01.sql`–`q12.sql`, the explicit `store_night_calendar` (`16 × 56 = 896` store-nights), and `sql/verify_independent.sql` cross-checks.
-- **Phase 3–4 economics & stats:** Built unit-economics waterfalls, actual store-night profit checks, 5,000-rep vectorized bootstrap CIs, HC3 OLS robustness regressions, novelty decay analysis, and `docs/m4_weekly_lift.png`.
-- **Phase 5 dashboard & Phase 6 docs:** Exported a `11.92 MB` ZSTD Parquet bundle, wrote `app/queries.py` + `app/streamlit_app.py` with relative paths and a 12-question Reconciliation page, and drafted the CFO memo, report, and walkthrough pack.
+Chronological index: [AI_LOG.md](../AI_LOG.md). Every post-mortem below comes strictly from real events in this repository (comparing `sql/05_unit_economics.sql` vs `sql/05b_phase3_corrections.sql`, `sql/03_phase1_alternatives.sql`, `sql/verify_independent.sql`, and our test runs). **Zero errors were invented.**
 
 ---
 
-## 2. How Outputs Were Verified
+## 1. Five Concrete Post-Mortems
 
-1. **Independent SQL cross-checks (`sql/verify_independent.sql`):** Recomputed Q1 (`COUNT(DISTINCT)` straight from `raw_orders`), Q6 and Q7 (row-level `AVG` of allocated per-order margins), Q11 (`regexp_matches` ISO-UTC pattern), and Q12 (user-level `LEFT JOIN` from `raw_experiment`). All 5 matched primary queries exactly.
-2. **Hand calculations:** Spot-checked raw cross-system pair `O0000129` (`01:39:24Z + 05:30 = 07:09:24` IST), refund-lag example `O0010305` (`+360 min`), night order margin `O0166707` (`₹−12.7019`), waterfall arithmetic, and break-even formula (`2,300 ÷ 48.71 = 47.22`).
-3. **Human & reviewer checks:** Explicit phase-by-phase gates forced ambiguity checks (Q10 scope, `<=` vs `<`, Option A vs B/C, refund inheritance) before coding downstream.
-4. **Dashboard tests:** Verified 0 hardcoded local paths, `12/12` Reconciliation matches against `docs/answers_table.csv`, and an `8/8` filtered-view cross-check (`Bengaluru`, Night, Weeks 9–12, `control`, Option B) against direct DuckDB SQL.
+### Post-Mortem 1 — Refund Deduplication & `+360 min` Timestamp Lag (`Phase 0–1`)
+- **Initial assumption:** The task brief noted "~16 orphan refund rows" and treated refund timestamps at face value.
+- **Check that caught it:** `notebooks/phase0_profile.py` and `sql/02_clean_orders.sql` (`audit_orphan_refunds`, `audit_refund_lag`).
+- **Exact numeric swing:** `0` orphan refunds (not ~16); **`10,128` raw `-R` rows (`₹3,414,789.14`) → `10,005` unique (`₹3,374,553.45`)**, preventing **`123` duplicate refunds (`₹40,235.69`)** from being double-counted. Every refund row was stamped **exactly `360` minutes (+6h)** after its base order, which would have flipped **`4,303` refunds (`43.0%`)** between night/day and **`33`** across the launch boundary.
+- **Guardrail added:** `sql/02_clean_orders.sql` deduplicates `-R` rows *before* joining onto `order_id` and inherits `is_night`, `week`, `city`, and `since_launch` from the base order. Automated assertions in `app/data/audit_summary.json` verify `0` orphans and `0` fan-out duplicates.
+
+### Post-Mortem 2 — Attributing "82% of Total Night Loss" to Free Delivery (`Phase 3`)
+- **Initial draft:** `notebooks/run_phase3.py` reported that `free_delivery` accounted for **`₹−518,522` of `₹−631,513` (`82%`)** of total night losses after subtracting allocated store cost.
+- **Check that caught it:** Human/reviewer audit spotted that fixed store cost (`₹2,060,800`) allocated per order pushes more fixed cost onto whichever group generates more orders. Verified by `sql/05b_phase3_corrections.sql` (`m2_store_cost_allocation_audit.csv`).
+- **Exact numeric swing:** `free_delivery` absorbed **`₹1,105,490.53`** of fixed store cost vs `control` **`₹955,309.47`** (`+₹150,181.06` solely from volume). Removing that distortion leaves the valid **pre-store per-order gap of `₹−24.73/order`** (`₹37.26` vs `₹61.99`) and total **assigned-user** gap of **`₹−12.48/user`**.
+- **Guardrail added:** Removed the `82%` claim everywhere; preserved `sql/05b_phase3_corrections.sql` as the authoritative post-correction script; evaluated Phase 4 strictly on `margin per assigned user` against total fixed store cost.
+
+### Post-Mortem 3 — Constant-Volume Fee Waiver Table (`Phase 3 → 4`)
+- **Initial draft:** `docs/m2_city_fixability.csv` simulated raising night delivery fee to `₹25` holding volume constant.
+- **Check that caught it:** Human/reviewer review challenged the zero-elasticity assumption, verified by `notebooks/run_phase4_addons.py` (`m4_drop_waiver_city_ci_and_pooled.csv`).
+- **Exact numeric swing:** Mumbai swung from **`+₹4.26/order`** (constant volume) to **`−₹0.74/order`** (city-specific `−8.39%` drop, 95% CI `[−₹35,844, +₹25,605]`) and **`+₹0.23/order`** (pooled `−6.94%` drop, `+₹1,930`). Bengaluru remained solidly profitable (`+₹11.49` constant-vol → **`+₹6.85`** pooled / **`+₹7.90`** city-specific).
+- **Guardrail added:** Labelled `m2_city_fixability.csv` explicitly as a constant-volume sensitivity; added Holm–Bonferroni p-values, 95% CIs, and a post-waiver volume-drop break-even check (`−21.42%` max tolerable drop).
+
+### Post-Mortem 4 — Mechanical Conditional `CM/order` p-value (`Phase 4`)
+- **Initial draft:** `docs/m4_experiment_effects.csv` printed `p < 1e-300` for conditional night pre-store CM/order (`₹37.26` vs `₹61.99`).
+- **Check that caught it:** Human/reviewer pointed out that subtracting `₹25` deterministically from every `free_delivery` order produces a mechanical p-value that says nothing about causal revenue/profit lift.
+- **Exact numeric swing:** Demoted conditional `CM/order` (`p < 1e-300`) to *descriptive only*; elevated ITT **night pre-store margin per assigned user** (**`₹−12.48/user`**, 95% CI `[−₹14.18, −₹10.79]`, **`p = 5.50e-48`**) and **total (night+day) margin per user** (**`₹−7.47/user`**, **`p = 0.0204`**) as headlines.
+- **Guardrail added:** Removed the p-value cell in `docs/m4_experiment_effects.csv` and annotated it `Descriptive only (mechanical ₹25 fee)`.
+
+### Post-Mortem 5 — Dashboard Query Typo & PDF Rendering Bugs (`Phase 5–6`)
+- **Initial draft:** `app/queries.py` omitted `.df()` before `.iloc[0]` on Q7; `notebooks/export_pdfs.py` restarted `<ol>` numbering after blank lines and split escaped `\|` pipes.
+- **Check that caught it:** Headless smoke test (`AttributeError`) and visual PDF review via `read_file` on rendered pages.
+- **Exact numeric swing:** Dashboard reconciliation went from runtime error → **`12/12` PASS**; PDF memo fixed `1./1./1.` → `1./2./3.` on 1 clean page and repaired Q4–Q12 columns.
+- **Guardrail added:** Added `scripts/verify_submission.py` testing every `app/queries.py` function (including empty filters) + `py_compile` + mirror SHA-256 parity.
 
 ---
 
-## 3. Real Errors & Discrepancies Logged (from `AI_LOG.md`)
+## 2. Human-Led vs AI-Led Decisions & Remaining Limitation
 
-| Date | Stage | What Was Wrong / Discrepant | How Caught | Who Caught It | Resolution |
-|---|---|---|---|---|---|
-| 2026-12-22 | Phase 0 raw profile | Brief assumed "~16 orphan refund rows"; actual data had **0 orphans** and **123 duplicate `-R` refund rows**. | Orphan & uniqueness check on raw `orders.csv`. | **AI agent** during Phase 0 profiling | Deduplicated `-R` rows on `order_id` before attaching `refund_amount` (prevented `₹40,235.69` double-counting). |
-| 2026-12-22 | Phase 3 unit economics | Attributed "**82% of total night loss**" (`₹−518,522` of `₹−631,513`) to `free_delivery` using allocated per-order fixed store cost. | Fixed store cost (`₹2,060,800`) allocated per order pushes more cost onto the higher-volume group (`₹1,105,490.53` vs `₹955,309.47`). | **User / reviewer** | Removed the 82% claim; restated the valid pre-store gap (`₹−24.73/order`) and shifted causal attribution to margin per assigned user. |
-| 2026-12-22 | Phase 3 city fixability table | Simulated dropping the fee waiver to ₹25 holding volume constant (made Mumbai appear `+₹4.26/order` profitable). | Experiment showed removing free delivery cuts volume (Mumbai `−8.39%`), flipping Mumbai to about break-even (`−₹0.74/order` city-specific; `+₹0.23/order` pooled). | **User / reviewer** | Labelled Phase 3 table as constant-volume sensitivity; added experiment-implied volume-adjusted counterfactuals with 95% CIs. |
-| 2026-12-22 | Phase 4 experiment table | Reported p-value `<1e-300` for conditional night CM/order. | That difference is mechanically the waived `₹25` delivery fee, not a meaningful causal discovery. | **User / reviewer** | Removed conditional CM/order p-value from headline claims; elevated margin per assigned user (`₹−12.48/user`) as the headline test. |
+- **Strictly human-led decisions:** Choosing Q10 headline scope (`3,702` with breakdown), tie-breaker (`app` > `legacy_pos`, canonical city), on-time `<=` primary definition, Option A literal margin primary with B/C sensitivities, catching Post-Mortems 2–4, setting the Mumbai `"about break-even, uncertain"` framing, and approving the final CFO recommendation.
+- **AI-accelerated execution:** Fast profiling scripts, DuckDB staging SQL, `sql/verify_independent.sql`, vectorized 5,000-rep bootstraps, HC3 OLS checks, Streamlit scaffolding, and HTML→PDF export.
+- **One honest remaining limitation:** The dataset spans only **8 post-launch weeks** (`2026-09-28` to `2026-11-22 IST`) with no external seasonality, competitive pricing, or rider-shift staffing elasticity — so long-term steady-state retention and real-world 4→2 dark-store demand transfer can only be validated by running the proposed 4-week pilot.

@@ -1,0 +1,6 @@
+volume_bin,store_nights,mean_orders,avg_delivered_min,on_time_pct,avg_store_night_profit_inr
+10–24 ord/sn,282,20.14,12.5,80.36,-1314.86
+25–34 ord/sn,223,28.57,12.54,80.03,-925.91
+35–44 ord/sn,217,39.65,12.49,80.5,-358.25
+45–54 ord/sn,150,48.65,12.52,80.6,73.12
+55+ ord/sn,24,57.92,12.55,78.54,521.95

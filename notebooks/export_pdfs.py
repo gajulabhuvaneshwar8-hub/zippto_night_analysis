@@ -11,15 +11,33 @@ import re
 import subprocess
 import tempfile
 
-EDGE_PATH = Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
+import shutil
+
+def find_browser() -> Path | None:
+    for name in ("msedge", "microsoft-edge", "chromium", "google-chrome"):
+        hit = shutil.which(name)
+        if hit:
+            return Path(hit)
+    win_candidates = [
+        Path(os.environ.get("PROGRAMFILES(X86)", "")) / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+        Path(os.environ.get("PROGRAMFILES", "")) / "Microsoft" / "Edge" / "Application" / "msedge.exe",
+        Path(os.environ.get("PROGRAMFILES", "")) / "Google" / "Chrome" / "Application" / "chrome.exe",
+    ]
+    for p in win_candidates:
+        if p.exists():
+            return p
+    return None
+
+import os
+EDGE_PATH = find_browser()
 
 CSS = """
-@page { size: A4; margin: 16mm 16mm 16mm 16mm; }
+@page { size: A4; margin: 12mm 13mm 12mm 13mm; }
 body {
   font-family: 'Segoe UI', Arial, sans-serif;
   color: #1f2937;
-  font-size: 9.8pt;
-  line-height: 1.45;
+  font-size: 8.9pt;
+  line-height: 1.33;
   margin: 0;
 }
 h1 { font-size: 16pt; color: #0f172a; border-bottom: 2px solid #1f6feb; padding-bottom: 4px; margin: 0 0 8px 0; }
@@ -34,7 +52,7 @@ table { border-collapse: collapse; width: 100%; margin: 8px 0 10px 0; font-size:
 th { background: #f1f5f9; color: #0f172a; text-align: left; font-weight: 600; border: 1px solid #cbd5e1; padding: 4px 6px; }
 td { border: 1px solid #cbd5e1; padding: 4px 6px; vertical-align: top; }
 tr:nth-child(even) td { background: #f8fafc; }
-img { max-width: 100%; max-height: 260px; width: auto; height: auto; display: block; margin: 6px auto; border: 1px solid #e5e7eb; border-radius: 4px; }
+img { max-width: 100%; max-height: 225px; width: auto; height: auto; display: block; margin: 5px auto; border: 1px solid #e5e7eb; border-radius: 4px; }
 .formula { background: #f8fafc; border-left: 3px solid #1f6feb; padding: 6px 10px; margin: 6px 0; font-family: Consolas, monospace; font-size: 9pt; }
 """
 
@@ -164,8 +182,8 @@ def export_pdf(md_path: Path, pdf_path: Path) -> None:
 def main() -> None:
     memo_words = len(Path("docs/cfo_memo.md").read_text(encoding="utf-8").split())
     print(f"docs/cfo_memo.md word count: {memo_words}")
-    if not EDGE_PATH.exists():
-        print("Edge not found — cannot export PDFs.")
+    if EDGE_PATH is None or not EDGE_PATH.exists():
+        print("Headless browser (Edge/Chrome) not found — cannot export PDFs.")
         return
     for md_file, pdf_file in [
         (Path("docs/cfo_memo.md"), Path("docs/cfo_memo.pdf")),

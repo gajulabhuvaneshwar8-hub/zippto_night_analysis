@@ -1,8 +1,133 @@
 {
+  "generated_at_utc": "2026-12-23T18:06:13Z",
+  "source_script": "scripts/upgrade_dq_ue_q.py",
+  "overall_status": "PASS",
+  "checks_passed": 16,
+  "checks_total": 16,
+  "rounding_tolerance_inr": 0.01,
   "raw_total_rows": 340249,
   "q11_utc_rows": 102224,
   "q10_total": 3702,
   "q10_non_refund_non_test": 3562,
   "q10_refund_dash_r": 123,
-  "q10_test_rows": 17
+  "q10_test_rows": 17,
+  "clean_delivered_rows": 316981,
+  "refund_unique_rows": 10005,
+  "refund_lag_minutes": 360,
+  "refund_flips_night_day": 4303,
+  "refund_flips_since_launch": 33,
+  "checks": [
+    {
+      "check": "Waterfall balances (raw - dup - ref - test - cancel == clean)",
+      "expected": 316981,
+      "actual": 316981,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "No duplicate order_id in clean_orders (zero fan-out)",
+      "expected": 316981,
+      "actual": 316981,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "UTC 'Z' rows equal legacy_pos rows (Q11)",
+      "expected": 102224,
+      "actual": 102224,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "All duplicate pairs match to 0s after UTC->IST",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Duplicate breakdown sums to Q10 headline",
+      "expected": 3702,
+      "actual": 3702,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero orphan refund (-R) rows",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero null keys in clean_orders",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero invalid ranges (GMV/discount/fee/refund/SLA)",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero unmapped city spellings",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero missing FK references (non-test customer/store/rider)",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero order-vs-store city mismatches (non-test)",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero duplicate customer_id in experiment_assignment",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Zero delivery-fee leakage in post-launch night orders",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Parquet order_economics row count matches DuckDB",
+      "expected": 316981,
+      "actual": 316981,
+      "tolerance": 0,
+      "status": "PASS"
+    },
+    {
+      "check": "Parquet night CM total matches DuckDB (<= \u20b90.01)",
+      "expected": -631513.43,
+      "actual": -631513.43,
+      "tolerance": 0.01,
+      "status": "PASS"
+    },
+    {
+      "check": "Parquet store-night fixed cost matches DuckDB (<= \u20b90.01)",
+      "expected": 2060800.0,
+      "actual": 2060800.0,
+      "tolerance": 0.01,
+      "status": "PASS"
+    }
+  ]
 }
