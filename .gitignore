@@ -1,0 +1,18 @@
+# Large raw data & local database (rebuilt from /data via notebooks/)
+data/orders.csv
+zippto.duckdb
+*.duckdb.wal
+
+# Python & environment artifacts
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

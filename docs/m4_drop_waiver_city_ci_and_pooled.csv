@@ -1,0 +1,5 @@
+city,free_lift_pct,city_vol_drop_pct,vol_drop_ci95_lo,vol_drop_ci95_hi,city_spec_cf_nm_inr,city_spec_ci95_lo,city_spec_ci95_hi,city_spec_cm_ord,pooled_vol_drop_pct,pooled_cf_nm_inr,pooled_cf_cm_ord,assessment
+Bengaluru,10.74,-5.14,-8.74,-1.51,75430.2,42761.58,105735.78,7.9,-6.94,64199.29,6.85,profitable
+Mumbai,18.12,-8.39,-12.15,-4.49,-6085.75,-35843.71,25604.82,-0.74,-6.94,1929.88,0.23,"about break-even, uncertain"
+Hyderabad,10.47,-4.97,-9.89,0.15,-210871.1,-235947.44,-186839.43,-43.85,-6.94,-217189.74,-46.12,loss-making
+Gurugram,21.88,-9.78,-14.67,-4.59,-226502.28,-250961.3,-203658.27,-47.92,-6.94,-217430.06,-44.6,loss-making

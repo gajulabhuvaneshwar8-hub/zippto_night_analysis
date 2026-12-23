@@ -1,0 +1,6 @@
+city,store_nights,profitable_store_nights,pct_profitable_actual,min_profit_inr,median_profit_inr,mean_profit_inr,max_profit_inr,total_profit_inr
+ALL CITIES,896,141.0,15.74,-2172.24,-782.49,-704.81,1580.29,-631513.43
+Bengaluru,224,98.0,43.75,-1366.38,-83.54,-79.53,1580.29,-17815.72
+Mumbai,224,42.0,18.75,-1399.1,-397.47,-376.88,764.54,-84421.58
+Hyderabad,224,1.0,0.45,-2025.7,-1204.69,-1178.11,258.34,-263896.17
+Gurugram,224,0.0,0.0,-2172.24,-1199.81,-1184.73,-174.69,-265379.95

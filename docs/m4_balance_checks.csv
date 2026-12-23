@@ -1,0 +1,7 @@
+metric,free_delivery,control,diff,ci95_lo,ci95_hi,p_value,balanced_p05
+Pre-launch total orders / user,3.4076,3.4141,-0.0065,-0.0648,0.0517,0.8257,True
+Pre-launch day orders / user,3.4076,3.4141,-0.0065,-0.0648,0.0517,0.8257,True
+Pre-launch GMV / user (₹),1961.7794,1972.9106,-11.1312,-46.1879,23.9255,0.5337,True
+Pre-launch pre-store margin / user (₹),331.3982,333.5692,-2.171,-8.2573,3.9153,0.4845,True
+Tenure at launch (days since signup),253.6172,256.5688,-2.9516,-5.1614,-0.7419,0.0088,False
+"Pre-launch AOV per order (₹, buyers)",575.71,577.87,-2.16,-5.01,0.69,0.1381,True

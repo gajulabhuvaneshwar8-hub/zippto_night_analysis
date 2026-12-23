@@ -1,0 +1,3 @@
+group,customers,pre_day_per_wk,post_day_per_wk,delta_per_wk,delta_pct
+Night users (>=1 night order),8968,0.43174,0.42989,-0.00185,-0.43
+Other customers (0 night orders),33032,0.42489,0.42966,0.00477,1.12

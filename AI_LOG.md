@@ -1,0 +1,10 @@
+# AI Log (M7 — Corrections & Judgment Calls)
+
+Real mistakes, corrections, and verification catches discovered during the project. Only actual entries are recorded here.
+
+| Date | What was asked / attempted | What was wrong or discrepant | How it was caught | Resolution |
+|---|---|---|---|---|
+| 2026-12-22 | Phase 0 raw profile | Brief noted "about 16 refund rows may have no matching base order" | SQL/pandas orphan check against `orders.csv` showed `0` orphan refunds and `123` duplicate `-R` refund rows (`10,128` raw rows = `10,005` unique base orders) | Caught by agent during Phase 0 check; deduplicated `-R` rows on `order_id` before attaching `refund_amount` so no refunds are double-counted. |
+| 2026-12-22 | Phase 3 unit economics | Stated "`free_delivery` drives 82% of total night loss" (`₹-518,522` of `₹-631,513`) using allocated per-order store cost | Fixed store cost (`₹2,060,800`) is constant per store-night; allocating it per order pushes more fixed cost onto the larger-volume group (`free_delivery`: `₹1,105,490.53` vs `control`: `₹955,309.47`) | Caught by **user review** of Phase 3; removed the 82% claim from docs and restated the valid pre-store gap (`₹-24.73/order`). |
+| 2026-12-22 | Phase 3 city fixability table | Simulated dropping the fee waiver to ₹25 holding order volume constant (made Mumbai look `+₹4.26/order` profitable) | Experiment showed removing free delivery reduces volume (Mumbai `−8.39%`), flipping Mumbai to about break-even (`−₹0.74/order` with city-specific drop) | Caught by **user review** of Phase 3 & Phase 4 analysis; labelled Phase 3 table as a constant-volume sensitivity and replaced it with experiment-implied volume-adjusted counterfactuals (with 95% CIs) in Phase 4. |
+| 2026-12-22 | Phase 4 experiment table | Reported p-value `<1e-300` for conditional night CM/order | Conditional per-order difference is mechanically the waived `₹25` delivery fee, not a meaningful causal discovery | Caught by **user review** of Phase 4; removed conditional CM/order p-value from headline claims and elevated margin per assigned user as the headline test. |

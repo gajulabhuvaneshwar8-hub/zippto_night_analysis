@@ -1,0 +1,7 @@
+# Mainstream Python 3.11 / 3.12 compatible constraints for Streamlit Community Cloud.
+# Select Python 3.11 (recommended) or 3.12 in Advanced Settings when deploying.
+streamlit>=1.36,<2.0
+duckdb>=1.0
+pandas>=2.2
+plotly>=5.22
+pyarrow>=16.0

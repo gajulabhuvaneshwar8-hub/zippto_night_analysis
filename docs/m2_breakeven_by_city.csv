@@ -1,0 +1,6 @@
+city,cm_before_store,breakeven_orders_per_store_night,store_nights,min_orders,p10_orders,p25_orders,median_orders,mean_orders,p75_orders,p90_orders,max_orders,store_nights_at_or_above_be,pct_store_nights_clearing_be
+ALL CITIES,48.71,47.22,896,10,19,23,31.0,32.75,42,49,66,108.0,12.05
+Hyderabad,49.65,46.32,224,12,17,19,22.5,22.59,26,30,34,0.0,0.0
+Bengaluru,49.39,46.57,224,24,35,40,45.0,44.96,50,54,66,96.0,42.86
+Mumbai,48.01,47.91,224,21,32,36,40.0,40.06,44,49,61,28.0,12.5
+Gurugram,47.68,48.23,224,10,18,21,23.0,23.39,27,29,35,0.0,0.0

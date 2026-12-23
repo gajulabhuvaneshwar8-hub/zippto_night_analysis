@@ -1,0 +1,5 @@
+outcome,specification,coef_is_free,se_hc3,ci95_lo,ci95_hi,p_value,r2
+Night pre-store margin / user (₹),Unadjusted,-12.47739,0.85616,-14.15544,-10.79934,4.135e-48,0.005
+Night pre-store margin / user (₹),Adjusted (tenure + pre_gmv + city),-12.47586,0.85646,-14.15448,-10.79723,4.568e-48,0.0051
+Night orders / user,Unadjusted,0.09658,0.01511,0.06696,0.12619,1.645e-10,0.001
+Night orders / user,Adjusted (tenure + pre_gmv + city),0.09688,0.01512,0.06725,0.12651,1.474e-10,0.0011

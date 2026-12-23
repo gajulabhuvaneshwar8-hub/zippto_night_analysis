@@ -1,0 +1,3 @@
+experiment_group,night_orders,avg_gmv,avg_discount,goods_margin_22pct,avg_delivery_fee,avg_net_rev,avg_rider_cost,avg_packaging,cm_before_store,avg_store_cost,cm_after_store,total_cm_inr
+free_delivery,15754,475.54,10.73,102.26,0.0,102.26,58.0,7.0,37.26,70.17,-32.91,-518521.94
+control,13589,474.54,10.97,101.99,25.0,126.99,58.0,7.0,61.99,70.3,-8.31,-112991.48

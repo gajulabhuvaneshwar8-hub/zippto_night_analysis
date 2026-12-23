@@ -1,0 +1,4 @@
+scenario,expected_night_orders,avg_orders_per_sn,pre_store_margin_inr,fixed_store_cost_inr,total_night_margin_inr,margin_per_order_inr
+Actual (50.2% free / 49.8% control),29343,32.75,1429286.57,2060800.0,-631513.43,-21.52
+"Counterfactual: 100% control (₹25 fee, vol-adjusted)",27305,30.47,1692534.47,2060800.0,-368265.53,-13.49
+"Counterfactual: 100% free_delivery (₹0 fee, vol-adjusted)",31362,35.0,1168484.23,2060800.0,-892315.77,-28.45

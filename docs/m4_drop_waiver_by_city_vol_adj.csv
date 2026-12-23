@@ -1,0 +1,5 @@
+city,assigned_users,actual_orders,actual_net_margin_inr,actual_cm_per_order,cf_ctrl_orders,cf_ctrl_pre_store_inr,cf_ctrl_net_margin_inr,cf_ctrl_cm_per_order,delta_net_margin_drop_waiver,vol_change_pct,city_cm_if_2stores_vol_adj
+Bengaluru,14374,10070,-17815.72,-1.77,9552,590630.2,75430.2,7.9,93245.93,-5.14,34.86
+Mumbai,12641,8973,-84421.58,-9.41,8220,509114.25,-6085.75,-0.74,78335.83,-8.39,30.6
+Hyderabad,7458,5061,-263896.17,-52.14,4809,304328.9,-210871.1,-43.85,53025.08,-4.97,9.72
+Gurugram,7527,5239,-265379.95,-50.65,4727,288697.72,-226502.28,-47.92,38877.68,-9.78,6.58

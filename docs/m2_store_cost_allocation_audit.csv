@@ -1,0 +1,3 @@
+experiment_group,night_orders,total_cm_before_store,cm_before_store_per_order,allocated_fixed_store_cost,allocated_cm_after_store
+free_delivery,15754,586968.58,37.26,1105490.53,-518521.94
+control,13589,842317.99,61.99,955309.47,-112991.48

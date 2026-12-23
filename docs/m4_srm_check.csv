@@ -1,0 +1,2 @@
+free_delivery_n,control_n,total_n,expected_each,free_share_pct,chi2_stat,p_value,srm_detected_p05
+21098,20902,42000,21000,50.233,0.9147,0.3389,False

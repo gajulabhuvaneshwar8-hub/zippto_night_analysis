@@ -1,0 +1,10 @@
+series,model,pred_wk15,actual_wk15,pred_wk16,actual_wk16,mae_orders,mape_pct,winner
+free_delivery,Naive (last 3 wks mean),1901.7,1856,1901.7,1777,85.2,4.74,False
+free_delivery,Linear trend (OLS),1757.1,1856,1681.9,1777,97.0,5.34,False
+free_delivery,Log-linear decay (OLS),1774.0,1856,1710.5,1777,74.2,4.08,True
+control,Naive (last 3 wks mean),1676.7,1711,1676.7,1761,59.3,3.4,False
+control,Linear trend (OLS),1703.3,1711,1708.2,1761,30.3,1.73,True
+control,Log-linear decay (OLS),1703.1,1711,1708.2,1761,30.3,1.73,False
+total,Naive (last 3 wks mean),3578.3,3567,3578.3,3538,25.8,0.73,True
+total,Linear trend (OLS),3460.3,3567,3390.0,3538,127.3,3.59,False
+total,Log-linear decay (OLS),3467.8,3567,3403.2,3538,117.0,3.3,False

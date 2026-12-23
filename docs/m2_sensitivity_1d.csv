@@ -1,0 +1,16 @@
+lever,value,cm_per_order,margin_positive
+BASELINE (current night avg),"AOV ₹475.08, 32.75 ord/sn, fee ₹11.58, sc ₹2300",-21.52,False
+AOV +10% (disc scales),₹522.58,-11.31,False
+AOV +20% (disc scales),₹570.09,-1.1,False
+AOV +₹100 (matches day AOV ₹575),₹575.08,-0.02,False
+AOV +₹110,₹585.08,2.13,True
+Volume +20% ord/store-night,39.30,-9.82,False
+Volume +50% ord/store-night,49.12,1.89,True
+Volume 47.2 ord/store-night,47.23,0.01,True
+Delivery fee = ₹0 (100% free),₹0.00,-33.1,False
+Delivery fee = ₹15 (day parity),₹15.00,-18.1,False
+Delivery fee = ₹25 (drop waiver),₹25.00,-8.1,False
+Delivery fee = ₹35,₹35.00,1.9,True
+"Store cost = ₹1,800 (-22%)","₹1,800",-6.25,False
+"Store cost = ₹1,500 (-35%)","₹1,500",2.91,True
+"Store cost = ₹1,150 (-50%, e.g. close 2 hrs)","₹1,150",13.59,True

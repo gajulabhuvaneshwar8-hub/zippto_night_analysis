@@ -1,0 +1,9 @@
+metric,test,free_delivery,control,abs_diff,ci95_lo,ci95_hi,pct_lift,p_value,significant_p05
+Conversion (>=1 night order),two-prop z-test,0.215281,0.21175,0.003531,-0.004307,0.011369,1.67,0.3773,False
+Night orders / assigned user,Welch t + boot(5000),0.746706,0.650129,0.096577,0.066379,0.125057,14.85,1.661e-10,True
+"Night pre-store margin / user (₹, incl. ₹25 fee loss)",Welch t + boot(5000),27.821053,40.29844,-12.477387,-14.181473,-10.788253,-30.96,5.503e-48,True
+Day orders / assigned user (cannibalisation),Welch t + boot(5000),3.453929,3.421299,0.03263,-0.025617,0.091531,0.95,0.2752,False
+Day pre-store margin / user (₹),Welch t + boot(5000),336.549572,331.537216,5.012357,-1.107684,11.259884,1.51,0.1062,False
+Total (night+day) pre-store margin / user (₹),Welch t + boot(5000),364.370626,371.835655,-7.46503,-13.757383,-1.007823,-2.01,0.02035,True
+"Night AOV (₹/order, CONDITIONAL on ordering)",Welch t + boot(5000),475.54,474.54,0.99,-4.07,6.17,0.21,0.7072,False
+"Night pre-store CM (₹/order, CONDITIONAL)",Descriptive only (mechanical ₹25 fee),37.26,61.99,-24.73,-25.85,-23.59,-39.89,,True

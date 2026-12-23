@@ -1,0 +1,7 @@
+step,stage,rows_remaining,rows_removed
+1,Raw orders.csv rows,340249,0
+2,Deduplicate on order_id (after UTC->IST conversion),336547,3702
+3,Separate refund (-R) rows and attach to base orders,326542,10005
+4,Remove test orders (is_test = true),325642,900
+5,Drop CANCELLED orders (keep DELIVERED only),316981,8661
+6,Final clean_orders (join refunds & experiment_group),316981,0

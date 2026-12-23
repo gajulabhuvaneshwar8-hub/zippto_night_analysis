@@ -1,0 +1,3 @@
+metric,free_mean,ctrl_mean,diff,ci95_lo,ci95_hi,pct_lift,pct_lift_ci_lo,pct_lift_ci_hi,p_value
+Weeks 15-16 night orders / user,0.1722,0.16611,0.00609,-0.00382,0.016,3.67,-2.3,9.63,0.2287
+Weeks 15-16 pre-store margin / user (₹),6.3564,10.3576,-4.0012,-4.6381,-3.3643,-38.63,-44.78,-32.48,8.984e-35
