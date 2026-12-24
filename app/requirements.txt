@@ -5,3 +5,4 @@ duckdb>=1.0
 pandas>=2.2
 plotly>=5.22
 pyarrow>=16.0
+reportlab>=4.0

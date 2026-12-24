@@ -11,6 +11,10 @@ import plotly.graph_objects as go
 import streamlit as st
 
 import ai_analyst as analyst
+import alerts as alerts_mod
+import analyst_charts as acharts
+import analyst_context as actx
+import cfo_pdf
 import queries as q
 
 st.set_page_config(
@@ -113,17 +117,22 @@ con = get_db()
 st.sidebar.title("🌙 Zippto Night Owl")
 st.sidebar.caption("Source: `clean_orders` / `order_economics` (Parquet + DuckDB)")
 
-page = st.sidebar.radio(
-    "Page",
-    [
-        "Overview & KPIs",
-        "Drill-Down & Trends",
-        "Experiment (M4)",
-        "What-If Margin Simulator",
-        "Data Quality & 12Q Recon",
-        "AI Analyst",
-    ],
-)
+page_options = [
+    "Overview & KPIs",
+    "Drill-Down & Trends",
+    "Experiment (M4)",
+    "What-If Margin Simulator",
+    "Alerts & CFO Report",
+    "Data Quality & 12Q Recon",
+    "AI Analyst",
+]
+if "nav_page" not in st.session_state:
+    st.session_state["nav_page"] = "Overview & KPIs"
+if st.session_state.get("switch_to_analyst"):
+    st.session_state["nav_page"] = "AI Analyst"
+    st.session_state["switch_to_analyst"] = False
+
+page = st.sidebar.radio("Page", page_options, key="nav_page")
 
 st.sidebar.markdown("---")
 st.sidebar.subheader("Filters")
@@ -177,6 +186,12 @@ if page == "Overview & KPIs":
     if k["orders"] == 0:
         st.warning("No orders match the current filters. Select at least one city, hour band, and experiment group.")
     else:
+        # Compact top-of-overview alert badge
+        ov_alerts = alerts_mod.run_alerts(get_analyst_db(), filter_where=None if (since_launch_only and len(cities) == 4 and len(hour_bands) == 8 and len(exp_groups) == 2 and week_range == (9, 16)) else where_sql)
+        n_crit = sum(1 for a in ov_alerts if a.severity == "CRITICAL")
+        n_warn = sum(1 for a in ov_alerts if a.severity == "WARNING")
+        st.caption(f"🔔 **Active Alerts:** `{len(ov_alerts)}` total (`{n_crit}` CRITICAL · `{n_warn}` WARNING) — open **Alerts & CFO Report** to inspect rules or export PDF.")
+
         r1 = st.columns(4)
         r1[0].metric(
             "Delivered Orders",
@@ -390,7 +405,101 @@ elif page == "What-If Margin Simulator":
     st.dataframe(sim_df, use_container_width=True, hide_index=True)
 
 # -----------------------------------------------------------------------------
-# Page 5: Data Quality & 12Q Reconciliation
+# Page 5: Alerts & CFO Report Generator (PDF)
+# -----------------------------------------------------------------------------
+elif page == "Alerts & CFO Report":
+    st.title("🔔 Automated Business Alerts & CFO Report (PDF)")
+    st.caption(
+        "Deterministic anomaly/risk monitoring and on-demand pure-Python PDF generation "
+        "(ReportLab vector charts — zero headless browser dependencies)."
+    )
+
+    # 1. Configurable Thresholds
+    with st.expander("⚙️ Alert Thresholds", expanded=False):
+        tc = st.columns(4)
+        th_wow = tc[0].slider("WoW order drop ≥ (%)", 2.0, 20.0, 5.0, 0.5)
+        th_prof = tc[1].slider("Min profitable nights (%)", 5.0, 50.0, 25.0, 5.0)
+        th_decl = tc[2].slider("Store half-period drop ≥ (%)", 5.0, 30.0, 10.0, 1.0)
+        th_sla = tc[3].slider("Target night on-time ≥ (%)", 70.0, 95.0, 85.0, 1.0)
+    thresholds = alerts_mod.AlertThresholds(
+        wow_drop_pct=th_wow,
+        min_profitable_sn_pct=th_prof,
+        store_decline_pct=th_decl,
+        target_ontime_pct=th_sla,
+    )
+
+    alert_scope_mode = st.radio(
+        "Scope for Alerts & PDF",
+        ["Full post-launch (Weeks 9–16)", "Active sidebar filters"],
+        horizontal=True,
+    )
+    a_where = None if alert_scope_mode.startswith("Full") else where_sql
+    a_label = (
+        "Full post-launch (Weeks 9-16: 2026-09-28 to 2026-11-22 IST)"
+        if a_where is None
+        else f"Filtered ({period_choice}, Wks {week_range[0]}-{week_range[1]}, Cities: {', '.join(cities) or 'None'})"
+    )
+
+    # 2. CFO PDF Report Generator
+    st.subheader("📄 On-Demand Executive CFO Report (PDF)")
+    pc = st.columns(3)
+    inc_alerts = pc[0].checkbox("Include Automated Alerts", value=True)
+    inc_pilot = pc[1].checkbox("Include Action Plan & Pilot", value=True)
+    inc_audit = pc[2].checkbox("Include Data Audit Snapshot", value=True)
+
+    pdf_bytes, pdf_meta = cfo_pdf.build_cfo_pdf(
+        get_analyst_db(),
+        scope_label=a_label,
+        filter_where=a_where,
+        include_alerts=inc_alerts,
+        include_pilot=inc_pilot,
+        include_audit=inc_audit,
+        alert_thresholds=thresholds,
+    )
+    if pdf_meta.get("status") == "ok":
+        scope_slug = "full_post_launch" if a_where is None else "filtered"
+        st.download_button(
+            label=f"⬇️ Download CFO Report PDF ({pdf_meta['pages']} pages · {pdf_meta['bytes']/1024:.0f} KB)",
+            data=pdf_bytes,
+            file_name=f"zippto_cfo_report_{scope_slug}.pdf",
+            mime="application/pdf",
+        )
+        st.caption(
+            f"Built live from DuckDB · `{pdf_meta['orders']:,}` orders · "
+            f"`{pdf_meta['alerts_included']}` alert(s) included · Generated `{pdf_meta['generated_at_utc']}`."
+        )
+    else:
+        st.warning(pdf_meta.get("message", "No data available for PDF export."))
+
+    # 3. Alerts Feed
+    st.subheader("Active Alerts")
+    sev_filter = st.multiselect("Filter by severity", ["CRITICAL", "WARNING", "WATCH", "INFO"], default=["CRITICAL", "WARNING", "WATCH", "INFO"])
+    all_alerts = alerts_mod.run_alerts(get_analyst_db(), thresholds=thresholds, filter_where=a_where)
+    shown = [a for a in all_alerts if a.severity in sev_filter]
+    if not shown:
+        st.info("No alerts match the selected severities and thresholds.")
+    sev_colors = {"CRITICAL": "#dc2626", "WARNING": "#d97706", "WATCH": "#0072B2", "INFO": "#475569"}
+    for i, a in enumerate(shown):
+        with st.container(border=True):
+            top = st.columns([5, 1.5])
+            with top[0]:
+                col_hex = sev_colors.get(a.severity, "#475569")
+                st.markdown(
+                    f"<span style='background:{col_hex};color:#fff;padding:1px 7px;border-radius:8px;font-size:0.75em;font-weight:600;'>{a.severity}</span> "
+                    f"**{a.category} — {a.title}**",
+                    unsafe_allow_html=True,
+                )
+                st.write(a.metric_summary)
+                st.caption(f"**Rule:** `{a.rule_formula}` · **Action:** {a.recommended_action}")
+                st.caption(f"⚠️ *Caveat:* {a.caveat}")
+            with top[1]:
+                if st.button("Investigate in AI Analyst", key=f"inv_alert_{i}", use_container_width=True):
+                    st.session_state["pending_analyst_prompt"] = a.drilldown_prompt
+                    st.session_state["switch_to_analyst"] = True
+                    st.rerun()
+
+# -----------------------------------------------------------------------------
+# Page 6: Data Quality & 12Q Reconciliation
 # -----------------------------------------------------------------------------
 elif page == "Data Quality & 12Q Recon":
     st.title("Data Quality & 12Q Reconciliation")
@@ -458,15 +567,28 @@ else:
     )
     active_filter = where_sql if use_sidebar_filters else None
 
-    top_cols = st.columns([5, 1])
+    if "analyst_history" not in st.session_state:
+        st.session_state["analyst_history"] = []
+    if "analyst_context" not in st.session_state:
+        st.session_state["analyst_context"] = actx.ConversationContext()
+
+    ctx_obj: actx.ConversationContext = st.session_state["analyst_context"]
+
+    top_cols = st.columns([4.2, 1.2, 1.0])
     with top_cols[0]:
         st.caption(
-            "Scope: **Active sidebar filters**" if use_sidebar_filters
-            else "Scope: **Full dataset** (`since_launch = true`, Weeks 9–16, `2026-09-28..2026-11-22 IST` for post-launch queries; all 16 weeks for Q1/DQ)."
+            f"**Context active:** `{ctx_obj.pill_text()}` · "
+            + ("Scope: **Active sidebar filters**" if use_sidebar_filters
+               else "Scope: **Full dataset** (`since_launch = true`, Wks 9–16)")
         )
     with top_cols[1]:
+        if st.button("Reset context", use_container_width=True):
+            ctx_obj.reset()
+            st.rerun()
+    with top_cols[2]:
         if st.button("Clear chat", use_container_width=True):
             st.session_state["analyst_history"] = []
+            ctx_obj.reset()
             st.rerun()
 
     STARTERS = [
@@ -477,20 +599,19 @@ else:
         "What happens if we consolidate Hyderabad & Gurugram (4 → 2 per city)?",
         "Did the free-delivery waiver boost daytime orders?",
     ]
-    st.caption("Try a starter question:")
+    st.caption("Try a starter question (or ask a follow-up like *'What about Bengaluru?'*, *'Break that down by hour band'*, *'What are the assumptions?'*):")
     chip_cols = st.columns(3)
-    queued_q = None
+    queued_q = st.session_state.pop("pending_analyst_prompt", None)
     for idx, prompt_txt in enumerate(STARTERS):
         if chip_cols[idx % 3].button(prompt_txt, key=f"starter_{idx}", use_container_width=True):
             queued_q = prompt_txt
 
-    if "analyst_history" not in st.session_state:
-        st.session_state["analyst_history"] = []
-
-    typed_q = st.chat_input("Ask about orders, margins, waiver lift, hour bands, consolidation, forecast, or Q1–Q12...")
+    typed_q = st.chat_input("Ask a question or follow up (e.g., 'What about Bengaluru?', 'What are the assumptions?')...")
     user_q = typed_q or queued_q
     if user_q:
-        resp = analyst.answer_question(get_analyst_db(), user_q, filter_where=active_filter)
+        resp = analyst.answer_question(
+            get_analyst_db(), user_q, filter_where=active_filter, context=ctx_obj
+        )
         st.session_state["analyst_history"].append({"question": user_q, "response": resp})
 
     for idx, item in enumerate(st.session_state["analyst_history"]):
@@ -503,25 +624,20 @@ else:
             if r.caveats:
                 for cv in r.caveats:
                     st.caption(f"⚠️ {cv}")
-            # Auto-render chart only when shape makes visual sense
-            if r.chart_spec and not r.dataframe.empty and len(r.dataframe) >= 2:
-                cs = r.chart_spec
-                if cs["type"] == "line":
-                    fig_a = px.line(
-                        r.dataframe, x=cs["x"], y=cs["y"], markers=True, title=cs["title"],
-                    )
-                else:
-                    kwargs = {"x": cs["x"], "y": cs["y"], "title": cs["title"]}
-                    if cs.get("color") and cs["color"] in r.dataframe.columns:
-                        kwargs["color"] = cs["color"]
-                    fig_a = px.bar(r.dataframe, **kwargs)
-                fig_a.update_layout(height=320, margin=dict(t=40, b=20))
+            # Interactive Plotly chart via shared app/analyst_charts.py
+            fig_a = acharts.build_chart(r.dataframe, r.chart_spec)
+            if fig_a is not None:
                 st.plotly_chart(fig_a, use_container_width=True)
             with st.expander("🔍 Show SQL, Data & Verification"):
                 if r.sql_executed:
                     st.code(r.sql_executed, language="sql")
                 if not r.dataframe.empty:
-                    st.dataframe(r.dataframe, use_container_width=True, hide_index=True)
+                    disp_df = r.dataframe.copy()
+                    if "wow_pct_change" in disp_df.columns:
+                        disp_df["wow_pct_change"] = disp_df["wow_pct_change"].apply(
+                            lambda v: "—" if pd.isna(v) else f"{float(v):+.2f}%"
+                        )
+                    st.dataframe(disp_df, use_container_width=True, hide_index=True)
                     if r.csv_download_bytes:
                         st.download_button(
                             label="⬇️ Download result CSV",

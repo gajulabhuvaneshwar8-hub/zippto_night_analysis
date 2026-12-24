@@ -48,6 +48,10 @@ def main() -> None:
     for pyf in [
         ROOT / "app" / "queries.py",
         ROOT / "app" / "analyst_sql_guard.py",
+        ROOT / "app" / "analyst_charts.py",
+        ROOT / "app" / "analyst_context.py",
+        ROOT / "app" / "alerts.py",
+        ROOT / "app" / "cfo_pdf.py",
         ROOT / "app" / "ai_analyst.py",
         ROOT / "app" / "streamlit_app.py",
     ]:
@@ -92,6 +96,17 @@ def main() -> None:
         ("docs/answers_table.csv", "app/data/answers_table.csv"),
         ("docs/m4_weekly_lift.csv", "app/data/m4_weekly_lift.csv"),
         ("docs/m1_cleaning_waterfall.csv", "app/data/m1_cleaning_waterfall.csv"),
+        ("docs/m2_actual_store_night_profit.csv", "app/data/m2_actual_store_night_profit.csv"),
+        ("docs/m2_breakeven_by_city.csv", "app/data/m2_breakeven_by_city.csv"),
+        ("docs/m4_experiment_effects.csv", "app/data/m4_experiment_effects.csv"),
+        ("docs/m4_drop_waiver_city_ci_and_pooled.csv", "app/data/m4_drop_waiver_city_ci_and_pooled.csv"),
+        ("docs/m4_steady_state_counterfactual.csv", "app/data/m4_steady_state_counterfactual.csv"),
+        ("docs/bonus_day_habit_did.csv", "app/data/bonus_day_habit_did.csv"),
+        ("docs/bonus_forecast_backtest.csv", "app/data/bonus_forecast_backtest.csv"),
+        ("docs/bonus_forecast_wk17_20.csv", "app/data/bonus_forecast_wk17_20.csv"),
+        ("docs/bonus_forecast_margin_wk17_20.csv", "app/data/bonus_forecast_margin_wk17_20.csv"),
+        ("docs/bonus_consolidation_sla_stress.csv", "app/data/bonus_consolidation_sla_stress.csv"),
+        ("docs/bonus_waiver_breakeven_and_sla.csv", "app/data/bonus_waiver_breakeven_and_sla.csv"),
         ("requirements.txt", "app/requirements.txt"),
     ]
     for a, b in pairs:
@@ -177,6 +192,30 @@ def main() -> None:
             )
     except Exception as exc:
         check("scripts/test_ai_analyst.py exits 0", False, f"{type(exc).__name__}: {exc}")
+
+    print("\n=== 9. BI SUITE V2 EVAL (CHARTS, FOLLOW-UPS, ALERTS, PDF) ===")
+    try:
+        b_res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "test_bi_suite.py")],
+            cwd=str(ROOT),
+            env=sub_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
+        b_tail = "\n".join(b_res.stdout.strip().splitlines()[-3:]) if b_res.stdout.strip() else "(no stdout)"
+        if b_res.returncode == 0:
+            check("scripts/test_bi_suite.py exits 0", True, f"stdout tail: {b_res.stdout.strip().splitlines()[-1]}")
+        else:
+            check(
+                "scripts/test_bi_suite.py exits 0",
+                False,
+                f"returncode={b_res.returncode}\nSTDERR:\n{b_res.stderr.strip()}\nSTDOUT TAIL:\n{b_tail}",
+            )
+    except Exception as exc:
+        check("scripts/test_bi_suite.py exits 0", False, f"{type(exc).__name__}: {exc}")
 
     print(f"\n=== SUMMARY: {passed} PASSED, {failed} FAILED ===")
     if failed > 0:

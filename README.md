@@ -61,13 +61,20 @@ streamlit run app/streamlit_app.py
 
 ---
 
-## AI Business Analyst Assistant (Tab 6)
+## BI Suite v2 & AI Business Analyst Assistant
 
-The dashboard includes a dedicated **AI Analyst** tab (`app/ai_analyst.py` + `app/analyst_sql_guard.py`) that answers natural-language business questions strictly from verified DuckDB views inside `app/data/` — **the LLM never does math**.
+The dashboard includes 4 production BI + GenAI features built to work **zero-key** on Streamlit Community Cloud (Python **3.11 / 3.12**):
 
-- **Zero-key default (`Verified Local SQL Engine`):** Works out-of-the-box locally and on Streamlit Community Cloud with no API key, using a deterministic intent router and parameterized read-only DuckDB SQL across 10 core topics (trends, city/store P&L, waiver CIs, unit economics, hour bands, `4 → 2` consolidation SLA, daytime DiD, Weeks 17–20 forecast, DQ audit, and Q1–Q12 lookup).
-- **Optional LLM mode (`LLM + Verified DuckDB`):** Add `GEMINI_API_KEY` (and optional `ANALYST_MODEL`, default `gemini-2.5-flash`) to Streamlit Cloud Secrets or a local gitignored `.streamlit/secrets.toml` (template: `.streamlit/secrets.toml.example`). Uses Python stdlib `urllib.request` — zero extra dependencies required.
-- **SQL & prompt-safety guardrails:** Single `SELECT`/`WITH` statement only, allowlisted views only, comments/DDL/DML/`PRAGMA`/`read_csv` blocked, `LIMIT 200` cap, and automated eval suite (`python scripts/test_ai_analyst.py`).
+1. **Interactive Business Charts (`app/analyst_charts.py`):** Colorblind-safe Plotly charts for trends (WoW hover), diverging store/city profitability centered at `₹0`, experiment lift with 95% CIs, hour-band margins (with fixed-cost slicing warning), and SLA capacity stress tests.
+2. **Executive CFO PDF Report Generator (`app/cfo_pdf.py`):** Pure-Python **ReportLab** PDF builder with native vector charts and ASCII glyph sanitization (`₹` → `INR `) — **no Chrome/Edge/WeasyPrint/Kaleido binaries needed**.
+3. **Multi-Turn Conversational Follow-Up (`app/analyst_context.py`):** Retains active `ConversationContext` across turns (*"Why did late-night orders decrease?"* → *"What about Bengaluru?"* → *"Break that down by hour band"* → *"What are the assumptions?"*), resets cleanly on fresh topics, and shows an active context pill + `Reset context` button.
+4. **Automated Business Alerts (`app/alerts.py`):** 5 transparent DuckDB alert rules (WoW order drop, negative store-night margins, declining store performance, waiver lift decay, and `55+ ord/sn` SLA capacity-cliff exposure) with adjustable thresholds and one-click **Investigate in AI Analyst** buttons.
+
+*Defense-in-depth & limits:* `app/ai_analyst.py` materializes vetted `app/data/` tables in memory and executes `SET enable_external_access = false;` behind `app/analyst_sql_guard.py`. Deterministic Mode B handles structured follow-up phrasing; open-ended phrasing uses optional Mode A (`GEMINI_API_KEY`). PDFs are point-in-time snapshots of the live DuckDB scope.
+
+- **Zero-key default (`Verified Local SQL Engine`):** Works out-of-the-box locally and on Streamlit Community Cloud with no API key.
+- **Optional LLM mode (`LLM + Verified DuckDB`):** Add `GEMINI_API_KEY` (and optional `ANALYST_MODEL`, default `gemini-2.5-flash`) to Streamlit Cloud Secrets or a local gitignored `.streamlit/secrets.toml` (template: `.streamlit/secrets.toml.example`). Uses Python stdlib `urllib.request`.
+- **Automated tests:** `python scripts/test_ai_analyst.py`, `python scripts/test_bi_suite.py`, `python scripts/verify_submission.py`.
 
 ## Deploying on Streamlit Community Cloud
 

@@ -23,6 +23,7 @@ import urllib.request
 import duckdb
 import pandas as pd
 
+import analyst_context as ctx_mod
 import analyst_sql_guard as guard
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -99,16 +100,21 @@ class AnalystResponse:
 
 
 def get_analyst_connection() -> duckdb.DuckDBPyConnection:
-    """Create an isolated in-memory DuckDB connection over vetted app/data/ files."""
+    """Create an isolated in-memory DuckDB connection over vetted app/data/ files.
+
+    Materializes tables in memory and disables external access as defense-in-depth
+    behind app/analyst_sql_guard.py.
+    """
     con = duckdb.connect(":memory:")
     for view, fname in PARQUET_VIEWS.items():
         path = (DATA_DIR / fname).resolve()
         if path.exists():
-            con.execute(f"CREATE VIEW {view} AS SELECT * FROM read_parquet('{path.as_posix()}');")
+            con.execute(f"CREATE TABLE {view} AS SELECT * FROM read_parquet('{path.as_posix()}');")
     for view, fname in CSV_VIEWS.items():
         path = (DATA_DIR / fname).resolve()
         if path.exists():
-            con.execute(f"CREATE VIEW {view} AS SELECT * FROM read_csv_auto('{path.as_posix()}', header=true);")
+            con.execute(f"CREATE TABLE {view} AS SELECT * FROM read_csv_auto('{path.as_posix()}', header=true);")
+    con.execute("SET enable_external_access = false;")
     return con
 
 
@@ -212,7 +218,14 @@ def _handle_order_trend_drop(con: duckdb.DuckDBPyConnection, filter_where: str |
             "Observed facts prove `free_delivery` faded back toward `control`; external factors (weather, competitor promos, app outages, festivals) are NOT measured in this dataset and cannot be ruled out.",
         ],
         dataframe=df,
-        chart_spec={"type": "line", "x": "week", "y": ["free_delivery_orders", "control_orders"], "title": "Weekly Night Orders: Free Delivery vs Control"},
+        chart_spec={
+            "type": "trend",
+            "x": "week",
+            "y": ["free_delivery_orders", "control_orders"],
+            "wow_col": "wow_pct_change",
+            "title": "Weekly Night Orders: Free Delivery vs Control",
+            "annotation": "Novelty decay: free_delivery faded toward control (Wk 16 lift p=0.994)",
+        },
         csv_download_bytes=_df_to_csv_bytes(df),
     )
 
@@ -284,7 +297,14 @@ def _handle_city_store_profit(con: duckdb.DuckDBPyConnection, filter_where: str 
             "Option A primary margin (cost-sheet literal, no refund deduction); under Option C (−100% refund), all cities worsen further.",
         ],
         dataframe=df,
-        chart_spec={"type": "bar", "x": "store_id", "y": profit_col, "color": "city", "title": "Night Store Profit (₹, Option A)"},
+        chart_spec={
+            "type": "profit_bar",
+            "x": "store_id",
+            "y": profit_col,
+            "horizontal": True,
+            "hover_cols": ["city", "night_orders", "cm_per_order_inr"],
+            "title": "Night Store Profit (₹, Option A — Diverging from ₹0)",
+        },
         csv_download_bytes=_df_to_csv_bytes(df),
     )
 
@@ -400,10 +420,16 @@ def _handle_hour_band(con: duckdb.DuckDBPyConnection, filter_where: str | None) 
         sql_executed=exec_sql,
         scope_note=f"{scope_lbl} · `{int(df['orders'].sum()):,}` orders across `{len(df)}` hour bands",
         caveats=[
-            "Fixed store-night costs live at the store-night grain (store_night_calendar). Closing one hour (e.g. 03-04) only saves cost if staffing/utility contracts actually scale hourly.",
+            "Fixed store-night costs (₹2,300/store-night) live at the store-night grain (store_night_calendar). Closing one hour (e.g. 03-04) only saves cost if staffing/utility contracts actually scale hourly.",
         ],
         dataframe=df,
-        chart_spec={"type": "bar", "x": "hour_band", "y": "cm_before_store", "color": "is_night", "title": "Pre-Store Contribution Margin / Order by Hour Band (₹)"},
+        chart_spec={
+            "type": "hour_band",
+            "x": "hour_band",
+            "y": "cm_before_store",
+            "color": "is_night",
+            "title": "Pre-Store Contribution Margin / Order by Hour Band (₹)",
+        },
         csv_download_bytes=_df_to_csv_bytes(df),
     )
 
@@ -434,7 +460,7 @@ def _handle_consolidation_sla(con: duckdb.DuckDBPyConnection, filter_where: str 
             "Assumes 100% retained demand transfer; the 4-week pilot must track queue time and trip distance explicitly.",
         ],
         dataframe=df,
-        chart_spec={"type": "bar", "x": "volume_bin", "y": "avg_store_night_profit_inr", "title": "Store-Night Profit (₹) by Volume Bin (4→2 Consolidation Stress Test)"},
+        chart_spec={"type": "sla_stress", "title": "Store-Night Volume vs Actual Profit & On-Time SLA (4→2 Stress Test)"},
         csv_download_bytes=_df_to_csv_bytes(df),
     )
 
@@ -648,17 +674,78 @@ def _extract_json_block(text: str) -> dict:
     return json.loads(cleaned)
 
 
+def _handle_assumptions_followup(con: duckdb.DuckDBPyConnection, context: ctx_mod.ConversationContext) -> AnalystResponse:
+    """Grounded follow-up explaining exact assumptions, CIs, and limits for the previous turn."""
+    topic = context.last_intent or "waiver_decision"
+    scope_city = f" ({context.last_city})" if context.last_city else ""
+    sql = "SELECT metric, abs_diff, ci95_lo, ci95_hi, p_value FROM m4_experiment_effects WHERE metric LIKE 'Night pre-store margin%' OR metric LIKE 'Conversion%'"
+    df, exec_sql, _ = guard.execute_guarded_sql(con, sql, ALLOWED_VIEWS)
+    notes_by_topic = {
+        "order_trend_drop": (
+            "**Assumptions & limits behind the order-trend analysis:**\n\n"
+            "- **Observed fact vs cause:** Comparing `free_delivery` vs `control` shows the decline is concentrated in `free_delivery`, consistent with novelty decay — NOT proof that external factors were zero.\n"
+            "- **Unmeasured variables:** Seasonality, weather, holidays, app outages, and competitor promos are not present in this 8-week post-launch window (`2026-09-28..2026-11-22 IST`)."
+        ),
+        "hour_band": (
+            "**Assumptions & limits behind the hour-band breakdown:**\n\n"
+            "- **Fixed-cost grain:** `₹2,300/store-night` lives at `store_night_calendar` grain for the full `00:00–04:00 IST` window; closing one hour does NOT guarantee saving `₹575`.\n"
+            "- **Primary margin:** Uses Option A (cost-sheet literal, no refund deduction); Option C (`−100%` refund) worsens night CM from `₹−21.52` to `₹−34.44/order`."
+        ),
+        "consolidation_sla": (
+            "**Assumptions & limits behind `4 → 2 per city (8 → 4 total)` consolidation:**\n\n"
+            "- **Demand transfer:** Assumes 100% of retained orders shift cleanly to the remaining 2 stores/city.\n"
+            "- **SLA risk:** Linear slope (`+0.00026 min/ord`, `p = 0.8912`) can mask a non-linear queue cliff above `55+ ord/sn` (`78.54%` on-time, `n = 24`) and omits longer delivery radii."
+        ),
+        "day_habit_did": (
+            "**Assumptions & limits behind the daytime DiD:**\n\n"
+            "- **Selection bias:** Night users are defined by post-launch behaviour.\n"
+            "- **RCT scope:** Both randomized groups had night delivery, so the experiment tests the fee waiver, not night delivery itself. Pre-treatment placebo (`Wks 5–8` vs `1–4`) had `p = 0.7860`."
+        ),
+    }
+    body = notes_by_topic.get(
+        topic,
+        "**Assumptions & limits behind the previous answer:**\n\n"
+        "- **Window & grain:** Post-launch covers only **8 weeks** (`2026-09-28..2026-11-22 IST`, `29,343` night orders across `896` store-nights).\n"
+        "- **Uncertainty:** Experiment headline cites ITT margin/assigned user (`₹−12.48/user`, 95% CI `[−₹14.18, −₹10.79]`, `p = 5.50e-48`); Mumbai remains `'about break-even, uncertain'`.\n"
+        "- **Unmeasured factors:** Seasonality, weather, holidays, and competitor promos are not recorded in this dataset.",
+    )
+    return AnalystResponse(
+        answer_md=body,
+        mode_used="Verified Local SQL Engine",
+        sql_executed=exec_sql,
+        scope_note=f"Follow-up assumptions check · Previous topic: `{topic}`{scope_city}",
+        caveats=["Grounded in verified app/data/ summaries; zero unverified assumptions added."],
+        dataframe=df,
+        chart_spec=None,
+        csv_download_bytes=_df_to_csv_bytes(df),
+    )
+
+
+def _merge_city_filter(filter_where: str | None, city_override: str | None) -> str | None:
+    if not city_override:
+        return filter_where
+    clause = f"city = '{city_override}'"
+    if filter_where and filter_where.strip():
+        # Strip any prior city IN (...) only when user pivots city explicitly
+        cleaned = re.sub(r"\bcity\s+(?:IN\s*\([^)]*\)|=\s*'[^']*')", "1 = 1", filter_where, flags=re.IGNORECASE)
+        return f"({cleaned}) AND {clause}"
+    return f"since_launch = true AND {clause}"
+
+
 def _run_llm_analyst(
     con: duckdb.DuckDBPyConnection,
     question: str,
     filter_where: str | None,
     api_key: str,
     model: str,
+    context: ctx_mod.ConversationContext | None = None,
 ) -> AnalystResponse:
     where_sql, scope_lbl = _safe_scope_sql(filter_where)
+    hist_txt = context.compact_history_prompt(3) if context else ""
     plan_prompt = (
         "You are a read-only DuckDB analytics planner for Zippto Night Owl.\n"
         f"{BUSINESS_GLOSSARY}\n"
+        f"{hist_txt}\n"
         f"Active user filter: {where_sql}\n"
         "Return ONLY valid JSON with keys: tool, sql, reason.\n"
         "Prefer a pre-verified tool name when it matches:\n"
@@ -727,8 +814,9 @@ def answer_question(
     question: str,
     filter_where: str | None = None,
     force_local: bool = False,
+    context: ctx_mod.ConversationContext | None = None,
 ) -> AnalystResponse:
-    """Single public entrypoint for the AI Business Analyst."""
+    """Single public entrypoint for the AI Business Analyst (supports multi-turn follow-ups)."""
     safety, msg = guard.check_question_safety(question)
     if safety != "ok":
         return AnalystResponse(
@@ -740,13 +828,45 @@ def answer_question(
             status=safety,
         )
 
+    # Resolve multi-turn follow-ups deterministically before routing
+    fu = ctx_mod.resolve_followup(question, context)
+    if fu["kind"] == "assumptions" and context is not None:
+        resp = _handle_assumptions_followup(con, context)
+        context.record_turn(question, resp.answer_md, context.last_intent, resp.sql_executed)
+        return resp
+
+    effective_filter = _merge_city_filter(filter_where, fu["city_override"])
+    # On explicit follow-up (city pivot / dimension drill / control comparison), run directly
+    if fu["kind"] in ("city_pivot", "dimension_drill", "group_compare") and fu["target_intent"] in INTENT_DISPATCH:
+        resp = INTENT_DISPATCH[fu["target_intent"]](con, effective_filter)
+        if fu["note"]:
+            resp.scope_note = f"{fu['note']} · {resp.scope_note}"
+        if fu["kind"] == "group_compare" and fu["target_intent"] == "order_trend_drop":
+            resp.caveats.insert(0, "Showing `free_delivery` vs `control` side-by-side so control baseline is directly visible.")
+        if context is not None:
+            context.record_turn(question, resp.answer_md, fu["target_intent"], resp.sql_executed, city=fu["city_override"])
+        return resp
+
     api_key, model = _get_llm_config()
     if api_key and not force_local:
         try:
-            return _run_llm_analyst(con, question, filter_where, api_key, model)
+            resp = _run_llm_analyst(con, question, effective_filter, api_key, model, context=context)
+            if context is not None and resp.status == "ok":
+                context.record_turn(question, resp.answer_md, route_intent(question), resp.sql_executed, city=fu["city_override"])
+            return resp
         except Exception as exc:
-            resp = run_local_analyst(con, question, filter_where)
+            resp = run_local_analyst(con, question, effective_filter)
             resp.caveats.insert(0, f"LLM call unavailable ({type(exc).__name__}); answered safely via Verified Local SQL Engine.")
+            if context is not None and resp.status == "ok":
+                context.record_turn(question, resp.answer_md, route_intent(question), resp.sql_executed, city=fu["city_override"])
             return resp
 
-    return run_local_analyst(con, question, filter_where)
+    resp = run_local_analyst(con, question, effective_filter)
+    if context is not None and resp.status == "ok":
+        # Fresh topic clears stale city if no city mentioned in the fresh question
+        new_city = fu["city_override"]
+        if fu["kind"] == "fresh" and not new_city:
+            context.last_city = None
+            context.last_store = None
+        context.record_turn(question, resp.answer_md, route_intent(question), resp.sql_executed, city=new_city)
+    return resp
