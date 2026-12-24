@@ -1,0 +1,13 @@
+series,model,week,forecast_orders,pi80_lo,pi80_hi,pi95_lo,pi95_hi
+free_delivery,Log-linear decay (OLS),17,1711,1606,1823,1536,1906
+free_delivery,Log-linear decay (OLS),18,1660,1551,1777,1479,1863
+free_delivery,Log-linear decay (OLS),19,1610,1496,1732,1422,1823
+free_delivery,Log-linear decay (OLS),20,1561,1443,1689,1366,1784
+control,Linear trend (OLS),17,1742,1657,1828,1596,1889
+control,Linear trend (OLS),18,1752,1660,1844,1596,1909
+control,Linear trend (OLS),19,1762,1663,1861,1594,1930
+control,Linear trend (OLS),20,1772,1665,1878,1591,1953
+total,Naive (last 3 wks mean),17,3581,3335,3827,3170,3992
+total,Naive (last 3 wks mean),18,3581,3335,3827,3170,3992
+total,Naive (last 3 wks mean),19,3581,3335,3827,3170,3992
+total,Naive (last 3 wks mean),20,3581,3335,3827,3170,3992

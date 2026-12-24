@@ -2,6 +2,8 @@
 
 ## 0. 3-Minute Judge Demo Script
 
+*(30-second AI Analyst live sequence: open **AI Analyst** tab → click **"Why did late-night orders decrease?"** → expand **Show SQL, Data & Verification** to prove exact DuckDB provenance → type `"DROP TABLE order_economics;"` or `"Predict Zippto's stock price next year"` to show the read-only guardrail declining safely.)*
+
 1. **Hook (20s):** *"CFO says nights burn cash (`₹−21.52/order`, `₹−631,513` total). Growth says free delivery builds a habit (`+14.85%` order lift). Who's right? Both missed half the story."*
 2. **Data-Quality Trust (30s):** Show [m1_cleaning_waterfall.md](m1_cleaning_waterfall.md) — `340,249 → 316,981`. Highlight the **two hidden traps**: `102,224` UTC `'Z'` rows (`O0000129`: raw correlation `−0.0488` → `0.9993` IST) and the **`+360 min` refund lag** (43% of refunds flip night/day if you don't inherit the original order's time).
 3. **Unit Economics (40s):** Open Dashboard **Overview & KPIs** + **What-If Simulator** — `896` store-nights × `₹2,300` = `₹2,060,800` (`141/896 = 15.74%` actually profitable). Show why Hyderabad (`−₹52.14`) and Gurugram (`−₹50.65`) get crushed by fixed cost while Bengaluru is already profitable at ₹25 (`+₹6.85/order` pooled). Toggle **Option A → B → C** (`−₹21.52 → −₹24.36 → −₹34.44`).

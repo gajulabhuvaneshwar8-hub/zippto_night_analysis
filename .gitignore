@@ -11,6 +11,11 @@ __pycache__/
 venv/
 .pytest_cache/
 
+# Secrets & local environment files (NEVER commit)
+.streamlit/secrets.toml
+.env
+.env.*
+
 # OS / editor artifacts
 .DS_Store
 Thumbs.db

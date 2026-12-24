@@ -10,6 +10,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 
+import ai_analyst as analyst
 import queries as q
 
 st.set_page_config(
@@ -27,6 +28,11 @@ ALL_GROUPS = ["free_delivery", "control"]
 @st.cache_resource
 def get_db():
     return q.get_connection()
+
+
+@st.cache_resource
+def get_analyst_db():
+    return analyst.get_analyst_connection()
 
 
 @st.cache_data
@@ -115,6 +121,7 @@ page = st.sidebar.radio(
         "Experiment (M4)",
         "What-If Margin Simulator",
         "Data Quality & 12Q Recon",
+        "AI Analyst",
     ],
 )
 
@@ -385,7 +392,7 @@ elif page == "What-If Margin Simulator":
 # -----------------------------------------------------------------------------
 # Page 5: Data Quality & 12Q Reconciliation
 # -----------------------------------------------------------------------------
-else:
+elif page == "Data Quality & 12Q Recon":
     st.title("Data Quality & 12Q Reconciliation")
     st.caption(
         "Recomputes Q1–Q9 and Q12 live in DuckDB from `app/data/*.parquet`. "
@@ -430,3 +437,97 @@ else:
         file_name="answers_table.csv",
         mime="text/csv",
     )
+
+# -----------------------------------------------------------------------------
+# Page 6: AI Business Analyst Assistant
+# -----------------------------------------------------------------------------
+else:
+    st.title("🤖 AI Business Analyst")
+    mode_lbl = analyst.active_mode_label()
+    badge_color = "#16a34a" if mode_lbl.startswith("LLM") else "#1f6feb"
+    st.markdown(
+        f"Ask natural-language business questions grounded strictly in verified DuckDB views (`app/data/`). "
+        f"<span style='background:{badge_color};color:#fff;padding:2px 8px;border-radius:10px;font-size:0.8em;'>"
+        f"{mode_lbl}</span>",
+        unsafe_allow_html=True,
+    )
+    use_sidebar_filters = st.toggle(
+        "Use active sidebar filters",
+        value=False,
+        help="Default OFF queries the full post-launch dataset so answers reconcile with the CFO memo.",
+    )
+    active_filter = where_sql if use_sidebar_filters else None
+
+    top_cols = st.columns([5, 1])
+    with top_cols[0]:
+        st.caption(
+            "Scope: **Active sidebar filters**" if use_sidebar_filters
+            else "Scope: **Full dataset** (`since_launch = true`, Weeks 9–16, `2026-09-28..2026-11-22 IST` for post-launch queries; all 16 weeks for Q1/DQ)."
+        )
+    with top_cols[1]:
+        if st.button("Clear chat", use_container_width=True):
+            st.session_state["analyst_history"] = []
+            st.rerun()
+
+    STARTERS = [
+        "Why did late-night orders decrease?",
+        "Which city and stores are losing the most money?",
+        "Should we end the free-delivery waiver?",
+        "Compare profitability by hour band (with fixed-cost caveat)",
+        "What happens if we consolidate Hyderabad & Gurugram (4 → 2 per city)?",
+        "Did the free-delivery waiver boost daytime orders?",
+    ]
+    st.caption("Try a starter question:")
+    chip_cols = st.columns(3)
+    queued_q = None
+    for idx, prompt_txt in enumerate(STARTERS):
+        if chip_cols[idx % 3].button(prompt_txt, key=f"starter_{idx}", use_container_width=True):
+            queued_q = prompt_txt
+
+    if "analyst_history" not in st.session_state:
+        st.session_state["analyst_history"] = []
+
+    typed_q = st.chat_input("Ask about orders, margins, waiver lift, hour bands, consolidation, forecast, or Q1–Q12...")
+    user_q = typed_q or queued_q
+    if user_q:
+        resp = analyst.answer_question(get_analyst_db(), user_q, filter_where=active_filter)
+        st.session_state["analyst_history"].append({"question": user_q, "response": resp})
+
+    for idx, item in enumerate(st.session_state["analyst_history"]):
+        with st.chat_message("user"):
+            st.markdown(item["question"])
+        r = item["response"]
+        with st.chat_message("assistant"):
+            st.markdown(r.answer_md)
+            st.caption(f"Mode: **{r.mode_used}** · Scope: {r.scope_note}")
+            if r.caveats:
+                for cv in r.caveats:
+                    st.caption(f"⚠️ {cv}")
+            # Auto-render chart only when shape makes visual sense
+            if r.chart_spec and not r.dataframe.empty and len(r.dataframe) >= 2:
+                cs = r.chart_spec
+                if cs["type"] == "line":
+                    fig_a = px.line(
+                        r.dataframe, x=cs["x"], y=cs["y"], markers=True, title=cs["title"],
+                    )
+                else:
+                    kwargs = {"x": cs["x"], "y": cs["y"], "title": cs["title"]}
+                    if cs.get("color") and cs["color"] in r.dataframe.columns:
+                        kwargs["color"] = cs["color"]
+                    fig_a = px.bar(r.dataframe, **kwargs)
+                fig_a.update_layout(height=320, margin=dict(t=40, b=20))
+                st.plotly_chart(fig_a, use_container_width=True)
+            with st.expander("🔍 Show SQL, Data & Verification"):
+                if r.sql_executed:
+                    st.code(r.sql_executed, language="sql")
+                if not r.dataframe.empty:
+                    st.dataframe(r.dataframe, use_container_width=True, hide_index=True)
+                    if r.csv_download_bytes:
+                        st.download_button(
+                            label="⬇️ Download result CSV",
+                            data=r.csv_download_bytes,
+                            file_name=f"analyst_result_{idx + 1}.csv",
+                            mime="text/csv",
+                            key=f"dl_analyst_{idx}",
+                        )
+                st.caption(f"Status: `{r.status}` · Rows returned: `{len(r.dataframe)}` · Grain/Scope: {r.scope_note}")

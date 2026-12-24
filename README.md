@@ -61,6 +61,14 @@ streamlit run app/streamlit_app.py
 
 ---
 
+## AI Business Analyst Assistant (Tab 6)
+
+The dashboard includes a dedicated **AI Analyst** tab (`app/ai_analyst.py` + `app/analyst_sql_guard.py`) that answers natural-language business questions strictly from verified DuckDB views inside `app/data/` — **the LLM never does math**.
+
+- **Zero-key default (`Verified Local SQL Engine`):** Works out-of-the-box locally and on Streamlit Community Cloud with no API key, using a deterministic intent router and parameterized read-only DuckDB SQL across 10 core topics (trends, city/store P&L, waiver CIs, unit economics, hour bands, `4 → 2` consolidation SLA, daytime DiD, Weeks 17–20 forecast, DQ audit, and Q1–Q12 lookup).
+- **Optional LLM mode (`LLM + Verified DuckDB`):** Add `GEMINI_API_KEY` (and optional `ANALYST_MODEL`, default `gemini-2.5-flash`) to Streamlit Cloud Secrets or a local gitignored `.streamlit/secrets.toml` (template: `.streamlit/secrets.toml.example`). Uses Python stdlib `urllib.request` — zero extra dependencies required.
+- **SQL & prompt-safety guardrails:** Single `SELECT`/`WITH` statement only, allowlisted views only, comments/DDL/DML/`PRAGMA`/`read_csv` blocked, `LIMIT 200` cap, and automated eval suite (`python scripts/test_ai_analyst.py`).
+
 ## Deploying on Streamlit Community Cloud
 
 1. Push to GitHub (`data/orders.csv` and `zippto.duckdb` are excluded via `.gitignore`; `app/data/` is self-contained at `~12 MB`).

@@ -1,0 +1,3 @@
+scenario_8wk_runrate_from_wk1516,est_8wk_orders,est_8wk_pre_store_inr,fixed_store_cost_8wk,est_8wk_net_margin_inr,delta_vs_ctrl_inr,delta_95ci_lo_inr,delta_95ci_hi_inr
+"100% control (₹25 fee, Wk 15-16 run-rate x4)",27906,1740072.56,2060800.0,-320727.44,0.0,0.0,0.0
+"100% free_delivery (₹0 fee, Wk 15-16 run-rate x4)",28929,1067868.57,2060800.0,-992931.43,-672203.99,-779208.41,-565199.57

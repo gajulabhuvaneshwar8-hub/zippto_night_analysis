@@ -42,8 +42,15 @@ def sha256(path: Path) -> str:
 
 
 def main() -> None:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print("=== 1. COMPILE CHECK ===")
-    for pyf in [ROOT / "app" / "queries.py", ROOT / "app" / "streamlit_app.py"]:
+    for pyf in [
+        ROOT / "app" / "queries.py",
+        ROOT / "app" / "analyst_sql_guard.py",
+        ROOT / "app" / "ai_analyst.py",
+        ROOT / "app" / "streamlit_app.py",
+    ]:
         try:
             py_compile.compile(str(pyf), doraise=True)
             check(f"py_compile {pyf.relative_to(ROOT)}", True)
@@ -141,6 +148,35 @@ def main() -> None:
                     if pat.search(line):
                         offenders.append(f"{f.relative_to(ROOT)}:L{i}: {line.strip()[:80]}")
     check("Zero hardcoded local paths in app/, sql/, notebooks/, scripts/", len(offenders) == 0, "; ".join(offenders))
+
+    print("\n=== 8. AI BUSINESS ANALYST EVAL SUITE ===")
+    import os
+    import subprocess
+    sub_env = os.environ.copy()
+    sub_env["PYTHONUTF8"] = "1"
+    sub_env["PYTHONIOENCODING"] = "utf-8"
+    try:
+        t_res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "test_ai_analyst.py")],
+            cwd=str(ROOT),
+            env=sub_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
+        out_tail = "\n".join(t_res.stdout.strip().splitlines()[-3:]) if t_res.stdout.strip() else "(no stdout)"
+        if t_res.returncode == 0:
+            check("scripts/test_ai_analyst.py exits 0", True, f"stdout tail: {t_res.stdout.strip().splitlines()[-1]}")
+        else:
+            check(
+                "scripts/test_ai_analyst.py exits 0",
+                False,
+                f"returncode={t_res.returncode}\nSTDERR:\n{t_res.stderr.strip()}\nSTDOUT TAIL:\n{out_tail}",
+            )
+    except Exception as exc:
+        check("scripts/test_ai_analyst.py exits 0", False, f"{type(exc).__name__}: {exc}")
 
     print(f"\n=== SUMMARY: {passed} PASSED, {failed} FAILED ===")
     if failed > 0:

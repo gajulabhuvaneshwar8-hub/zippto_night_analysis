@@ -1,0 +1,2 @@
+actual_pre_store_margin_inr,actual_night_orders,control_cm_per_order_inr,breakeven_orders_at_25_fee,max_tolerable_vol_drop_pct,pooled_8wk_vol_drop_pct,pooled_8wk_ci95_lo,pooled_8wk_ci95_hi,wk1516_vol_drop_pct,wk1516_ci95_lo,wk1516_ci95_hi,sla_slope_min_per_extra_order,sla_slope_p_value,ontime_slope_pp_per_extra_order,ontime_slope_p_value
+1429286.57,29343,61.99,23058.5,-21.42,-6.94,-9.09,-4.78,-1.81,-4.62,1.06,0.00026,0.8912,0.0024,0.9163
