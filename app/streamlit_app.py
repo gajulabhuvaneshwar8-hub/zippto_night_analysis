@@ -15,7 +15,11 @@ import alerts as alerts_mod
 import analyst_charts as acharts
 import analyst_context as actx
 import cfo_pdf
+import ml_module as ml_mod
 import queries as q
+import streamlit.components.v1 as components
+import voice_analyst as voice_mod
+import weekly_report as wr_mod
 
 st.set_page_config(
     page_title="Zippto Night Owl Analytics",
@@ -123,6 +127,7 @@ page_options = [
     "Experiment (M4)",
     "What-If Margin Simulator",
     "Alerts & CFO Report",
+    "ML & Drift Monitor",
     "Data Quality & 12Q Recon",
     "AI Analyst",
 ]
@@ -498,8 +503,145 @@ elif page == "Alerts & CFO Report":
                     st.session_state["switch_to_analyst"] = True
                     st.rerun()
 
+    # 4. Automated Weekly Reports & Safe Email Dispatch
+    st.markdown("---")
+    st.subheader("📧 Weekly KPI Digest & Email Delivery")
+    wr_wk = st.selectbox("Select report week (WoW comparison)", list(range(16, 9, -1)), index=0)
+    w_rep = wr_mod.build_weekly_report_data(get_analyst_db(), week=wr_wk, thresholds=thresholds)
+    smtp_ok = wr_mod.smtp_configured()
+    badge_bg = "#009E73" if smtp_ok else "#0072B2"
+    badge_txt = "SMTP Configured" if smtp_ok else "Dry-Run / Preview Mode (no SMTP secrets set)"
+    st.markdown(
+        f"Status: <span style='background:{badge_bg};color:#fff;padding:2px 8px;border-radius:10px;font-size:0.8em;'>{badge_txt}</span>",
+        unsafe_allow_html=True,
+    )
+    wr_html = wr_mod.render_weekly_html(w_rep)
+    wr_pdf = wr_mod.render_weekly_pdf(w_rep)
+    wr_eml = wr_mod.build_email_message(w_rep, attach_pdf=True).as_bytes()
+
+    dc1, dc2, dc3 = st.columns(3)
+    dc1.download_button(f"⬇️ Weekly PDF (Wk {wr_wk})", data=wr_pdf, file_name=f"zippto_weekly_wk{wr_wk}.pdf", mime="application/pdf", use_container_width=True)
+    dc2.download_button(f"⬇️ Weekly HTML (Wk {wr_wk})", data=wr_html.encode("utf-8"), file_name=f"zippto_weekly_wk{wr_wk}.html", mime="text/html", use_container_width=True)
+    dc3.download_button(f"⬇️ Draft Email (.eml)", data=wr_eml, file_name=f"zippto_weekly_wk{wr_wk}.eml", mime="message/rfc822", use_container_width=True)
+
+    with st.expander("Preview Formatted HTML Email", expanded=False):
+        components.html(wr_html, height=480, scrolling=True)
+
+    ec1, ec2 = st.columns([2.5, 1.5])
+    recip_raw = ec1.text_input("Recipients (comma-separated)", placeholder="cfo@example.com, ops@example.com", disabled=not smtp_ok)
+    inc_w_pdf = ec2.checkbox("Attach PDF to email", value=True)
+    only_high = ec2.checkbox("Send only if CRITICAL/WARNING", value=False)
+    bc1, bc2 = st.columns(2)
+    if bc1.button("Generate Dry-Run Preview", use_container_width=True):
+        res = wr_mod.send_weekly_email(w_rep, to_emails=[r.strip() for r in recip_raw.split(",") if r.strip()], attach_pdf=inc_w_pdf, dry_run=True, alert_only=only_high)
+        st.success(f"Dry-run OK — {res['message_bytes_len']:,} bytes prepared (Subject: `{res['subject']}`). No email sent.")
+    if bc2.button("Send Test Email", use_container_width=True, disabled=not smtp_ok):
+        res = wr_mod.send_weekly_email(w_rep, to_emails=[r.strip() for r in recip_raw.split(",") if r.strip()], attach_pdf=inc_w_pdf, dry_run=False, alert_only=only_high)
+        if res["status"] == "sent":
+            st.success(f"Sent to {', '.join(res['recipients'])}")
+        else:
+            st.warning(f"Status: `{res['status']}` — {res['error']}")
+
 # -----------------------------------------------------------------------------
-# Page 6: Data Quality & 12Q Reconciliation
+# Page 6: ML Prediction & Drift Monitor
+# -----------------------------------------------------------------------------
+elif page == "ML & Drift Monitor":
+    st.title("📈 ML Prediction & Drift Monitor")
+    ml_meta = ml_mod.load_ml_metadata()
+    st.caption(
+        f"Strictly temporal splits (**{ml_meta['temporal_split_note']}**) · "
+        f"Zero post-outcome leakage · Compact artifacts: **`{ml_meta['artifacts_size_kb']} KB`**."
+    )
+    t_dem, t_prof, t_del, t_drf = st.tabs([
+        "Demand Forecast", "Store Profitability", "Delivery Delay Risk", "Accuracy & Drift Monitor",
+    ])
+
+    with t_dem:
+        st.subheader("Store-Night Order Demand (Test Wks 15–16, n = 224)")
+        dlb = ml_mod.load_ml_csv("ml_demand_leaderboard.csv")
+        st.dataframe(dlb, use_container_width=True, hide_index=True)
+        dh = ml_mod.load_ml_csv("ml_demand_holdout.csv")
+        df_fc = ml_mod.load_ml_csv("ml_demand_forecast_wk17_20.csv")
+        sel_c_ml = st.selectbox("Filter city", ["All cities"] + ALL_CITIES, key="ml_dem_city")
+        dh_v = dh if sel_c_ml == "All cities" else dh[dh["city"] == sel_c_ml]
+        fc_v = df_fc if sel_c_ml == "All cities" else df_fc[df_fc["city"] == sel_c_ml]
+        wk_fc = fc_v.groupby("week", as_index=False)[["forecast_orders", "pi80_lo", "pi80_hi", "pi95_lo", "pi95_hi"]].sum()
+        fig_fc = go.Figure()
+        fig_fc.add_trace(go.Scatter(x=wk_fc["week"], y=wk_fc["pi95_hi"], mode="lines", line=dict(width=0), showlegend=False))
+        fig_fc.add_trace(go.Scatter(x=wk_fc["week"], y=wk_fc["pi95_lo"], fill="tonexty", fillcolor="rgba(0,114,178,0.12)", line=dict(width=0), name="95% PI"))
+        fig_fc.add_trace(go.Scatter(x=wk_fc["week"], y=wk_fc["pi80_hi"], mode="lines", line=dict(width=0), showlegend=False))
+        fig_fc.add_trace(go.Scatter(x=wk_fc["week"], y=wk_fc["pi80_lo"], fill="tonexty", fillcolor="rgba(0,114,178,0.24)", line=dict(width=0), name="80% PI"))
+        fig_fc.add_trace(go.Scatter(x=wk_fc["week"], y=wk_fc["forecast_orders"], mode="lines+markers", line=dict(color="#0072B2", width=2.4), name="Forecast Orders/Wk"))
+        fig_fc.update_layout(title=f"Weeks 17–20 Demand Forecast ({sel_c_ml})", height=340, xaxis_title="Week", yaxis_title="Weekly Night Orders")
+        st.plotly_chart(fig_fc, use_container_width=True)
+        st.caption(f"Holdout winner: **`{ml_meta['demand_winner']}`** · Note: 8-week night history only; no holiday/seasonality calendar.")
+
+    with t_prof:
+        st.subheader("Store-Level Night Profitability (Direct ML vs Decomposed Unit-Econ Baseline)")
+        st.dataframe(ml_mod.load_ml_csv("ml_profit_leaderboard.csv"), use_container_width=True, hide_index=True)
+        out_df = ml_mod.load_ml_csv("ml_store_profit_outlook.csv")
+        show_pw = st.toggle("Show Post-Waiver Scenario (₹25 fee, pooled −6.94% drop)", value=False)
+        pcol = "scenario_post_waiver_wk_profit_inr" if show_pw else "expected_weekly_profit_inr"
+        fig_p = acharts.build_profit_bar_chart(out_df, "store_id", pcol, title="Predicted Weekly Profit by Store (₹)", extra_hover_cols=["city", "prob_profitable_night"])
+        if fig_p:
+            st.plotly_chart(fig_p, use_container_width=True)
+        st.dataframe(out_df, use_container_width=True, hide_index=True)
+
+    with t_del:
+        st.subheader("Delivery-Delay Risk Classifier (Dispatch-Time Features Only)")
+        d_lb = ml_mod.load_ml_csv("ml_delay_leaderboard.csv")
+        st.dataframe(d_lb, use_container_width=True, hide_index=True)
+        st.info(
+            "**Honest result:** `Baseline: City x hour-band rate` ties `LogisticRegression` on Brier score (`0.2126`) "
+            "because the dominant dispatch-time signal is day (10-min SLA, ~33.5% late) vs night (15-min SLA, ~19.7% late). "
+            "Real-time rider queue, traffic, and weather features are not available in this dataset."
+        )
+        c_cal, c_fi = st.columns(2)
+        cal_df = ml_mod.load_ml_csv("ml_delay_calibration.csv")
+        fig_cal = go.Figure()
+        fig_cal.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dot", color="#64748B"), name="Perfect"))
+        fig_cal.add_trace(go.Scatter(x=cal_df["mean_pred"], y=cal_df["actual_rate"], mode="lines+markers", line=dict(color="#0072B2"), name="Model"))
+        fig_cal.update_layout(title="Calibration Curve (Holdout Wks 15–16)", xaxis_title="Mean Predicted P(late)", yaxis_title="Actual Late Rate", height=300)
+        c_cal.plotly_chart(fig_cal, use_container_width=True)
+        fi_df = ml_mod.load_ml_csv("ml_delay_feature_importance.csv").head(10)
+        fig_fi = px.bar(fi_df.sort_values("importance_mean"), x="importance_mean", y="feature", orientation="h", title="Top Permutation Importances (ROC-AUC)")
+        fig_fi.update_layout(height=300)
+        c_fi.plotly_chart(fig_fi, use_container_width=True)
+        st.dataframe(ml_mod.load_ml_csv("ml_delay_thresholds.csv"), use_container_width=True, hide_index=True)
+
+        st.markdown("#### Interactive Single-Order Delay Risk Scorer")
+        sc1, sc2, sc3, sc4 = st.columns(4)
+        s_city = sc1.selectbox("City", ALL_CITIES, key="sc_city")
+        s_pref = {"Bengaluru": "SBEN", "Mumbai": "SMUM", "Gurugram": "SGUR", "Hyderabad": "SHYD"}[s_city]
+        s_store = sc2.selectbox("Store", [f"{s_pref}0{i}" for i in range(7)], key="sc_store")
+        s_hr = sc3.slider("Order Hour (IST)", 0, 23, 1, key="sc_hr")
+        s_gmv = sc4.number_input("Basket GMV (₹)", min_value=10.0, max_value=10000.0, value=480.0, step=20.0)
+        res_s = ml_mod.score_single_order_delay_risk(ml_mod.load_delay_pipeline(), s_city, s_store, s_hr, 5, s_gmv)
+        st.metric("Predicted Late Probability", f"{res_s['late_pct']:.1f}%", delta=f"Tier: {res_s['risk_tier']} (SLA {res_s['promised_minutes']} min)")
+        if res_s["out_of_range_warning"]:
+            st.warning("Input GMV falls outside observed training range (₹53–₹4,088); interpret cautiously.")
+
+    with t_drf:
+        st.subheader("Covariate & Target Drift (Ref Wks 9–12 vs Cur Wks 13–16)")
+        drf = ml_mod.load_ml_csv("ml_drift_metrics.csv")
+        fig_dr = px.bar(drf.sort_values("psi"), x="psi", y="feature", color="status", orientation="h",
+                        color_discrete_map={"STABLE": "#009E73", "WATCH": "#E69F00", "RETRAIN": "#D55E00"},
+                        title="Population Stability Index (PSI) — Thresholds: 0.10 Watch, 0.25 Retrain")
+        fig_dr.add_vline(x=0.10, line_dash="dot", line_color="#E69F00")
+        fig_dr.add_vline(x=0.25, line_dash="dash", line_color="#D55E00")
+        fig_dr.update_layout(height=340)
+        st.plotly_chart(fig_dr, use_container_width=True)
+        st.dataframe(drf, use_container_width=True, hide_index=True)
+        st.markdown("**Target Drift Summary**")
+        st.dataframe(ml_mod.load_ml_csv("ml_target_drift.csv"), use_container_width=True, hide_index=True)
+        st.markdown("**Rolling Weekly Demand Accuracy (Expanding Wks 12–16)**")
+        st.dataframe(ml_mod.load_ml_csv("ml_rolling_accuracy.csv"), use_container_width=True, hide_index=True)
+        with st.expander("🔍 Strict Feature Leakage Audit"):
+            st.dataframe(ml_mod.load_ml_csv("ml_leakage_audit.csv"), use_container_width=True, hide_index=True)
+        st.info("**Limitations:** Only 8 post-launch night weeks exist; static offline models require periodic retraining when PSI ≥ 0.25 or rolling MAE worsens >20%; external traffic/weather/holiday shocks are unmeasured.")
+
+# -----------------------------------------------------------------------------
+# Page 7: Data Quality & 12Q Reconciliation
 # -----------------------------------------------------------------------------
 elif page == "Data Quality & 12Q Recon":
     st.title("Data Quality & 12Q Reconciliation")
@@ -606,6 +748,29 @@ else:
         if chip_cols[idx % 3].button(prompt_txt, key=f"starter_{idx}", use_container_width=True):
             queued_q = prompt_txt
 
+    # Compact Voice Controls (routed 100% through verified ai_analyst.answer_question)
+    with st.expander("🎙️ Ask by Voice (Browser Mic + Optional Audio Recorder)", expanded=False):
+        vc1, vc2 = st.columns([1.2, 2.8])
+        mic_lang = vc1.selectbox("Mic language", ["en-IN", "en-US"], key="voice_lang")
+        tts_rate = vc1.slider("Speech speed", 0.9, 1.25, 1.0, 0.05, key="tts_rate")
+        vc2.markdown("Quick voice-demo prompts:")
+        qv1, qv2 = vc2.columns(2)
+        if qv1.button("🎤 Which city is losing money?", use_container_width=True):
+            queued_q = "Which city and stores are losing the most money?"
+        if qv2.button("🎤 Show last week's order trends", use_container_width=True):
+            queued_q = "Why did late-night orders decrease?"
+        components.html(voice_mod.render_browser_stt_html(lang=mic_lang), height=118)
+        if hasattr(st, "audio_input"):
+            rec_audio = st.audio_input("Optional server-side recorder (requires GEMINI_API_KEY for transcription)")
+            if rec_audio is not None:
+                tr_txt, tr_msg = voice_mod.transcribe_audio_bytes(rec_audio.getvalue())
+                if tr_txt:
+                    edited = st.text_input("Confirm & edit voice transcript:", value=tr_txt, key="voice_confirm_txt")
+                    if st.button("Run Voice Query"):
+                        queued_q = edited
+                else:
+                    st.info(tr_msg)
+
     typed_q = st.chat_input("Ask a question or follow up (e.g., 'What about Bengaluru?', 'What are the assumptions?')...")
     user_q = typed_q or queued_q
     if user_q:
@@ -628,6 +793,15 @@ else:
             fig_a = acharts.build_chart(r.dataframe, r.chart_spec)
             if fig_a is not None:
                 st.plotly_chart(fig_a, use_container_width=True)
+            # Spoken executive answer player on the latest assistant message
+            if idx == len(st.session_state["analyst_history"]) - 1:
+                spoken_txt = voice_mod.format_for_speech(r.answer_md, r.caveats)
+                components.html(
+                    voice_mod.render_browser_tts_html(spoken_txt, rate=st.session_state.get("tts_rate", 1.0), widget_id=f"tts_{idx}"),
+                    height=44,
+                )
+                with st.expander("📝 Show spoken script", expanded=False):
+                    st.write(spoken_txt)
             with st.expander("🔍 Show SQL, Data & Verification"):
                 if r.sql_executed:
                     st.code(r.sql_executed, language="sql")

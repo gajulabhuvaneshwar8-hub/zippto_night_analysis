@@ -52,6 +52,9 @@ def main() -> None:
         ROOT / "app" / "analyst_context.py",
         ROOT / "app" / "alerts.py",
         ROOT / "app" / "cfo_pdf.py",
+        ROOT / "app" / "weekly_report.py",
+        ROOT / "app" / "voice_analyst.py",
+        ROOT / "app" / "ml_module.py",
         ROOT / "app" / "ai_analyst.py",
         ROOT / "app" / "streamlit_app.py",
     ]:
@@ -216,6 +219,30 @@ def main() -> None:
             )
     except Exception as exc:
         check("scripts/test_bi_suite.py exits 0", False, f"{type(exc).__name__}: {exc}")
+
+    print("\n=== 10. V3 FEATURES EVAL (WEEKLY REPORT, VOICE, ML & DRIFT) ===")
+    try:
+        v_res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "test_v3_features.py")],
+            cwd=str(ROOT),
+            env=sub_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
+        v_tail = "\n".join(v_res.stdout.strip().splitlines()[-3:]) if v_res.stdout.strip() else "(no stdout)"
+        if v_res.returncode == 0:
+            check("scripts/test_v3_features.py exits 0", True, f"stdout tail: {v_res.stdout.strip().splitlines()[-1]}")
+        else:
+            check(
+                "scripts/test_v3_features.py exits 0",
+                False,
+                f"returncode={v_res.returncode}\nSTDERR:\n{v_res.stderr.strip()}\nSTDOUT TAIL:\n{v_tail}",
+            )
+    except Exception as exc:
+        check("scripts/test_v3_features.py exits 0", False, f"{type(exc).__name__}: {exc}")
 
     print(f"\n=== SUMMARY: {passed} PASSED, {failed} FAILED ===")
     if failed > 0:

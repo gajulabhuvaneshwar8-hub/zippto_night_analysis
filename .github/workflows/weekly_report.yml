@@ -1,0 +1,40 @@
+name: Weekly Night Owl KPI Report
+
+on:
+  workflow_dispatch:
+    inputs:
+      send_email:
+        description: "Send via SMTP if secrets are configured (true/false)"
+        required: false
+        default: "false"
+  schedule:
+    # Monday 09:00 IST (03:30 UTC)
+    - cron: "30 3 * * 1"
+
+jobs:
+  weekly-report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Generate weekly report (dry-run artifacts)
+        run: python scripts/send_weekly_report.py --week latest --out-dir reports_out
+      - name: Upload report artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: zippto-weekly-report
+          path: reports_out/
+      - name: Send SMTP email (only when SMTP_HOST secret is configured)
+        env:
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          ALERT_FROM_EMAIL: ${{ secrets.ALERT_FROM_EMAIL }}
+          ALERT_TO_EMAILS: ${{ secrets.ALERT_TO_EMAILS }}
+        if: env.SMTP_HOST != ''
+        run: python scripts/send_weekly_report.py --week latest --out-dir reports_out --send-email --alert-only

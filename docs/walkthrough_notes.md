@@ -48,3 +48,11 @@
 - **Day-order DiD:** No statistically significant change (`DiD −0.0066`, 95% CI `−0.014` to `+0.001`, `p = 0.089`; small substitution cannot be ruled out). **Pre-treatment placebo (`Wks 5–8` vs `1–4`): `p = 0.7860`**. RCT anchor tests the *fee waiver* (both arms had night delivery); DiD has selection bias.
 - **4-week forecast (Wks 17–20):** Trained Wks 9–14, tested on **only 2 weeks** (weak selection). Winners: `free_delivery` log-linear (`MAPE 4.08%`, `WAPE 4.09%`), `control` linear (`1.73%`, `1.74%`), `total` naive last-3-wk (`0.73%`, `0.73%`). Sum of group forecasts: `3,453 → 3,333` (vs naive `3,581`). Scale factors: `1.990710` (`free`), `2.009377` (`ctrl`). **Headline flattened-volume saving ≈ `₹88k/wk` (`₹353k`/4 wks)** vs unrealistic extrapolated **`₹390k`**.
 - **Waiver break-even:** Volume would have to plunge **`−21.42%`** before ending the waiver stops improving pre-store margin — far beyond the pooled `Wks 9–16` drop (**`−6.94%`, 95% CI `[−9.09%, −4.78%]`**) and `Wks 15–16` drop (**`−1.81%`, 95% CI `[−4.62%, +1.06%]`**).
+
+---
+
+## 4. 60-Second v3 Feature Demo (Weekly Report, Voice Analyst, ML & Drift)
+
+1. **Weekly Digest & Email (20s):** Open **Alerts & CFO Report** → scroll to **Weekly KPI Digest & Email Delivery** (`Week 16 vs Week 15`). Point out `Dry-Run / Preview Mode` badge (zero SMTP secrets needed), live HTML preview, and downloadable **Weekly PDF / HTML / `.eml`** (also automated in `.github/workflows/weekly_report.yml`).
+2. **Voice Analyst (20s):** Open **AI Analyst** → expand **Ask by Voice** (`en-IN` / `en-US` browser mic or demo chip *"Which city is losing money?"*) → click **Listen** on the assistant answer. Emphasize: *"Zero separate math — voice routes straight through the same SQL-guarded DuckDB engine."*
+3. **ML & Drift Monitor (20s):** Open **ML & Drift Monitor** → show the **Leakage Audit** (`Train <= Wk 14`, `Test Wks 15–16`), **Demand** (`Ridge` MAE `4.616` vs `4.807` trailing-14d), **Delay Risk** (honestly showing `Baseline: City x hour-band rate` winning Brier `0.2126` because no live rider/traffic data exists), test one order in the **Single-Order Scorer**, and flag **Drift `actual_orders` PSI `0.1200` (`WATCH`)**.

@@ -345,10 +345,10 @@ def build_cfo_pdf(
         story.append(Paragraph(_esc("Action Plan & Kill / Rollback Triggers"), s_h2))
         ap_rows = [
             ["Action", "Est. Impact (Mo / Yr)", "Owner", "Timeline", "Kill / Rollback Trigger"],
-            ["1. End INR 25 waiver (all 4 cities)", _esc("+INR 141k-360k/mo (+1.72M-4.38M/yr)"), "Growth & Pricing", "Day 1", "Volume drop > 21.4%"],
-            ["2. Keep Bengaluru (4 stores, INR 25)", _esc("+INR 34k/mo (+418k/yr)"), "Ops - South", "Ongoing", "2 wks profit < INR 0"],
-            ["3. Watch Mumbai (4 stores, INR 25)", _esc("+INR 1.0k/mo (+12.6k/yr, uncertain)"), "Ops - West", "4-wk review", "Profit < INR 0 -> trim"],
-            ["4. Hyd & Gur pilot: 4 -> 2 per city (8 -> 4 total)", _esc("+INR 276k/mo saved (+3.36M/yr)"), "Ops - Hyd/NCR", "Weeks 1-4", "Profit < INR 0 at Wk 4"],
+            [Paragraph(_esc("1. End INR 25 waiver (all 4 cities)"), s_small), Paragraph(_esc("+INR 141k-360k/mo (+1.72M-4.38M/yr)"), s_small), "Growth & Pricing", "Day 1", "Volume drop > 21.4%"],
+            [Paragraph(_esc("2. Keep Bengaluru (4 stores, INR 25)"), s_small), Paragraph(_esc("+INR 34k/mo (+418k/yr)"), s_small), "Ops - South", "Ongoing", "2 wks profit < INR 0"],
+            [Paragraph(_esc("3. Watch Mumbai (4 stores, INR 25)"), s_small), Paragraph(_esc("+INR 1.0k/mo (+12.6k/yr, uncertain)"), s_small), "Ops - West", "4-wk review", "Profit < INR 0 -> trim"],
+            [Paragraph(_esc("4. Hyd & Gur pilot: 4 -> 2 per city (8 -> 4 total)"), s_small), Paragraph(_esc("+INR 276k/mo cost saved (+3.36M/yr); actual loss -INR 529k (incl. waiver) vs post-waiver baseline -INR 435k -> +INR 81k"), s_small), "Ops - Hyd/NCR", "Weeks 1-4", "Profit < INR 0 at Wk 4"],
         ]
         t_ap = Table(ap_rows, colWidths=[49 * mm, 44 * mm, 26 * mm, 20 * mm, 41 * mm])
         t_ap.setStyle(TableStyle([

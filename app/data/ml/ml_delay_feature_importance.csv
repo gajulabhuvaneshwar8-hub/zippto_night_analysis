@@ -1,0 +1,13 @@
+feature,importance_mean,importance_std
+promised_minutes,0.00674,0.00202
+is_night_int,0.00674,0.00202
+hour_band,0.00374,0.00253
+store_id,0.00331,0.00283
+gmv,0.00169,0.00148
+lag_store_late_7d,0.00124,0.00094
+hour_ist,0.00091,0.00254
+lag_store_orders_prev_day,0.00085,0.00028
+experiment_group,0.0005,0.00099
+is_weekend,0.00028,0.00021
+city,7e-05,0.00168
+dow,-0.00011,0.00034

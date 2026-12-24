@@ -1,0 +1,7 @@
+model,is_baseline,mae,rmse,wape_pct,winner
+Ridge,False,4.616,5.98,14.55,True
+PoissonRegressor,False,4.644,5.997,14.64,False
+HistGradientBoostingRegressor,False,4.697,6.023,14.81,False
+Baseline: Trailing-14d mean,True,4.807,6.138,15.15,False
+Baseline: Lag-1 night,True,6.179,7.974,19.48,False
+Baseline: Lag-7 same DOW,True,6.388,8.011,20.14,False

@@ -74,7 +74,22 @@ The dashboard includes 4 production BI + GenAI features built to work **zero-key
 
 - **Zero-key default (`Verified Local SQL Engine`):** Works out-of-the-box locally and on Streamlit Community Cloud with no API key.
 - **Optional LLM mode (`LLM + Verified DuckDB`):** Add `GEMINI_API_KEY` (and optional `ANALYST_MODEL`, default `gemini-2.5-flash`) to Streamlit Cloud Secrets or a local gitignored `.streamlit/secrets.toml` (template: `.streamlit/secrets.toml.example`). Uses Python stdlib `urllib.request`.
-- **Automated tests:** `python scripts/test_ai_analyst.py`, `python scripts/test_bi_suite.py`, `python scripts/verify_submission.py`.
+- **Automated tests:** `python scripts/test_ai_analyst.py`, `python scripts/test_bi_suite.py`, `python scripts/test_v3_features.py`, `python scripts/verify_submission.py`.
+
+## v3 Features: Weekly Reports, Voice Analyst & ML/Drift Monitor
+
+All 3 v3 features work out-of-the-box with **zero API keys** and **zero SMTP credentials** (same Python **3.11 / 3.12** Cloud footprint; adds only `scikit-learn>=1.4`, `scipy>=1.11`, `joblib>=1.3`):
+
+1. **Automated Weekly Reports & Email Alerts (`app/weekly_report.py`, `scripts/send_weekly_report.py`):**
+   - DuckDB weekly KPI digest (`Week 16` vs `Week 15` & `Wks 9–16` avg) with materiality status badges, top improving/declining stores, and active alerts.
+   - Exports inline-CSS HTML, plain text, pure-Python ReportLab PDF, and RFC `.eml` draft (`dry_run=True` default).
+   - Scheduled GitHub Actions workflow in `.github/workflows/weekly_report.yml` (manual trigger + Monday 09:00 IST cron `30 3 * * 1` UTC); uploads dry-run artifacts always and sends SMTP only when `SMTP_HOST` secret is configured. Optional keys are documented in `.streamlit/secrets.toml.example`.
+2. **Voice-Based AI Analyst (`app/voice_analyst.py`):**
+   - Browser-native Web Speech API mic (`en-IN` / `en-US`, Chrome/Edge recommended) + `st.audio_input` (server transcription only when `GEMINI_API_KEY` is configured) with editable confirm-and-run transcript.
+   - Routes **100%** through `app/ai_analyst.answer_question` (same SQL guard & `ConversationContext`). Outputs crisp spoken executive prose via `window.speechSynthesis` (XSS-safe JSON escaping).
+3. **ML Prediction & Drift Monitoring (`scripts/train_ml_models.py`, `app/ml_module.py`, `app/data/ml/` `44.2 KB`):**
+   - Strict temporal split (`Train <= Wk 14` | `Test Wks 15–16`), explicit leakage audit (`ml_leakage_audit.csv`), and PSI/KS drift checks (`Ref Wks 9–12` vs `Cur Wks 13–16`).
+   - **Honest baseline wins reported:** `Ridge` wins Store-Night Demand (`MAE 4.616` vs `4.807` trailing-14d) & Profitability (`MAE ₹298.31` vs `₹301.38` decomposed unit econ), while **`Baseline: City x hour-band rate`** wins Delivery-Delay Risk by Brier (`0.2126`, tied with `LogisticRegression`, ROC-AUC `0.5459` vs `0.5462`) because no live rider-queue/traffic/weather features exist.
 
 ## Deploying on Streamlit Community Cloud
 

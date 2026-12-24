@@ -1,0 +1,4 @@
+model,is_baseline,mae_inr,rmse_inr,wape_pct,cls_roc_auc,cls_brier,winner
+Ridge,False,298.31,391.03,36.57,0.8374,0.1029,True
+Baseline: Decomposed Unit Econ,True,301.38,397.45,36.95,0.8374,0.1029,False
+HistGradientBoostingRegressor,False,316.92,404.1,38.85,0.8138,0.1093,False

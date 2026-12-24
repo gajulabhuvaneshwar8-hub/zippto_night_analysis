@@ -1,0 +1,5 @@
+model,is_baseline,roc_auc,pr_auc,brier,winner
+Baseline: City x hour-band rate,True,0.5459,0.3353,0.2126,True
+LogisticRegression,False,0.5462,0.3382,0.2126,False
+HistGradientBoostingClassifier,False,0.5455,0.3363,0.2127,False
+Baseline: Constant train rate,True,0.5,0.3133,0.2152,False

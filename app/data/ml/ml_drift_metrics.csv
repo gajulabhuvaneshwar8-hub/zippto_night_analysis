@@ -1,0 +1,8 @@
+feature,ref_mean_wks9_12,cur_mean_wks13_16,psi,ks_stat,ks_p_value,status
+actual_orders (store-night),33.623,31.875,0.12,0.0737,0.1759,WATCH
+net_profit (store-night),-681.119,-728.509,0.0365,0.0536,0.5417,STABLE
+delivery_fee (night orders),11.185,11.992,0.0042,0.0323,0.0,STABLE
+delivered_minutes (night),12.519,12.51,0.0012,0.0074,0.8161,STABLE
+gmv (night orders),474.28,475.916,0.0007,0.0078,0.7663,STABLE
+hour_ist (night orders),0.969,0.959,0.0001,0.0057,0.9688,STABLE
+discount (night orders),10.809,10.873,0.0,0.0033,1.0,STABLE

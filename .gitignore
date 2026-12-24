@@ -3,6 +3,9 @@ data/orders.csv
 zippto.duckdb
 *.duckdb.wal
 
+# Generated report dry-run outputs
+reports_out/
+
 # Python & environment artifacts
 __pycache__/
 *.py[cod]

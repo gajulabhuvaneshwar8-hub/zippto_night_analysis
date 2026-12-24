@@ -1,0 +1,14 @@
+{
+  "generated_at_utc": "2026-12-24T17:21:53Z",
+  "temporal_split_note": "Train <= Week 14 (2026-11-08) | Test Weeks 15-16 (2026-11-09..2026-11-22)",
+  "train_max_date": "2026-11-08",
+  "test_min_date": "2026-11-09",
+  "demand_winner": "Ridge",
+  "profit_winner": "Ridge",
+  "delay_winner": "Baseline: City x hour-band rate",
+  "delay_train_rows": 273959,
+  "delay_test_rows": 43022,
+  "overall_late_rate_pct": 32.18,
+  "night_late_rate_pct": 20.07,
+  "artifacts_size_kb": 43.7
+}

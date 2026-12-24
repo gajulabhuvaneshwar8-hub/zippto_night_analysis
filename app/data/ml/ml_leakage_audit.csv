@@ -1,0 +1,15 @@
+feature,status,rationale
+city,Legal (pre-event),Known at order placement / dispatch
+store_id,Legal (pre-event),Assigned dark store before fulfillment
+hour_ist / hour_band / is_night,Legal (pre-event),Calendar timestamp of order placement
+dow / is_weekend / week,Legal (pre-event),Calendar feature
+promised_minutes,Legal (pre-event),SLA promised at checkout (10 day / 15 night)
+gmv (checkout basket),Legal (pre-event),Order value placed at checkout (Model 3 only)
+experiment_group,Legal (pre-event),Assigned randomly at launch (2026-09-28)
+lag1/lag7/roll14 store orders,Legal (strictly lagged),Computed with .shift(1) on prior dates only
+lag_store_late_rate_7d,Legal (strictly lagged),Trailing 7-day late rate from prior dates only
+delivered_minutes,FORBIDDEN (target leakage),Actual fulfillment time — unknown at dispatch
+on_time / is_late,FORBIDDEN (target),Target variable for Model 3
+refund_amount / net_gmv,FORBIDDEN (post-outcome),Logged +360 min after order placement
+rider_cost / packaging / store_cost_alloc,FORBIDDEN (post-outcome / same-night),Depends on same-night totals or fulfillment
+cm_before_store_opt_a / cm_opt_a/b/c,FORBIDDEN (target / post-outcome),Profit target for Model 2
