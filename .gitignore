@@ -3,6 +3,12 @@ data/orders.csv
 zippto.duckdb
 *.duckdb.wal
 
+# Local auth SQLite database (NEVER commit user accounts)
+.auth_local/
+*.db
+*.sqlite
+*.sqlite3
+
 # Generated report dry-run outputs
 reports_out/
 

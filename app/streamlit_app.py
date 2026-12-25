@@ -14,6 +14,8 @@ import ai_analyst as analyst
 import alerts as alerts_mod
 import analyst_charts as acharts
 import analyst_context as actx
+import auth
+import auth_ui
 import cfo_pdf
 import ml_module as ml_mod
 import queries as q
@@ -26,6 +28,9 @@ st.set_page_config(
     page_icon="🌙",
     layout="wide",
 )
+
+# Auth gate runs BEFORE any Parquet/DuckDB loading (calls st.stop() when logged out).
+current_user = auth_ui.render_auth_gate()
 
 ALL_CITIES = ["Bengaluru", "Mumbai", "Gurugram", "Hyderabad"]
 NIGHT_BANDS = ["00-01", "01-02", "02-03", "03-04"]
@@ -120,6 +125,7 @@ con = get_db()
 # -----------------------------------------------------------------------------
 st.sidebar.title("🌙 Zippto Night Owl")
 st.sidebar.caption("Source: `clean_orders` / `order_economics` (Parquet + DuckDB)")
+auth_ui.render_account_sidebar(current_user)
 
 page_options = [
     "Overview & KPIs",
@@ -527,20 +533,33 @@ elif page == "Alerts & CFO Report":
     with st.expander("Preview Formatted HTML Email", expanded=False):
         components.html(wr_html, height=480, scrolling=True)
 
+    can_send_live = auth.can_access(current_user.get("role", "guest"), "send_live_email")
     ec1, ec2 = st.columns([2.5, 1.5])
-    recip_raw = ec1.text_input("Recipients (comma-separated)", placeholder="cfo@example.com, ops@example.com", disabled=not smtp_ok)
+    recip_raw = ec1.text_input(
+        "Recipients (comma-separated)",
+        placeholder="cfo@example.com, ops@example.com",
+        disabled=not (smtp_ok and can_send_live),
+    )
     inc_w_pdf = ec2.checkbox("Attach PDF to email", value=True)
     only_high = ec2.checkbox("Send only if CRITICAL/WARNING", value=False)
+    if not can_send_live:
+        st.caption(
+            f"Role `{str(current_user.get('role', 'guest')).upper()}`: Dry-Run Preview and PDF/HTML/`.eml` "
+            "downloads are enabled. Live SMTP sending requires `analyst` or `admin` role."
+        )
     bc1, bc2 = st.columns(2)
     if bc1.button("Generate Dry-Run Preview", use_container_width=True):
         res = wr_mod.send_weekly_email(w_rep, to_emails=[r.strip() for r in recip_raw.split(",") if r.strip()], attach_pdf=inc_w_pdf, dry_run=True, alert_only=only_high)
         st.success(f"Dry-run OK — {res['message_bytes_len']:,} bytes prepared (Subject: `{res['subject']}`). No email sent.")
-    if bc2.button("Send Test Email", use_container_width=True, disabled=not smtp_ok):
-        res = wr_mod.send_weekly_email(w_rep, to_emails=[r.strip() for r in recip_raw.split(",") if r.strip()], attach_pdf=inc_w_pdf, dry_run=False, alert_only=only_high)
-        if res["status"] == "sent":
-            st.success(f"Sent to {', '.join(res['recipients'])}")
+    if bc2.button("Send Test Email", use_container_width=True, disabled=not (smtp_ok and can_send_live)):
+        if not can_send_live:
+            st.error("Insufficient role permission: live SMTP sending requires analyst or admin.")
         else:
-            st.warning(f"Status: `{res['status']}` — {res['error']}")
+            res = wr_mod.send_weekly_email(w_rep, to_emails=[r.strip() for r in recip_raw.split(",") if r.strip()], attach_pdf=inc_w_pdf, dry_run=False, alert_only=only_high)
+            if res["status"] == "sent":
+                st.success(f"Sent to {', '.join(res['recipients'])}")
+            else:
+                st.warning(f"Status: `{res['status']}` — {res['error']}")
 
 # -----------------------------------------------------------------------------
 # Page 6: ML Prediction & Drift Monitor

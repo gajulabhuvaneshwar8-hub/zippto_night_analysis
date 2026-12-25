@@ -55,6 +55,9 @@ def main() -> None:
         ROOT / "app" / "weekly_report.py",
         ROOT / "app" / "voice_analyst.py",
         ROOT / "app" / "ml_module.py",
+        ROOT / "app" / "auth.py",
+        ROOT / "app" / "auth_ui.py",
+        ROOT / "scripts" / "migrate_auth_sqlite_to_postgres.py",
         ROOT / "app" / "ai_analyst.py",
         ROOT / "app" / "streamlit_app.py",
     ]:
@@ -243,6 +246,77 @@ def main() -> None:
             )
     except Exception as exc:
         check("scripts/test_v3_features.py exits 0", False, f"{type(exc).__name__}: {exc}")
+
+    print("\n=== 11. AUTHENTICATION & RBAC EVAL SUITE ===")
+    try:
+        a_res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "test_auth.py")],
+            cwd=str(ROOT),
+            env=sub_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
+        a_tail = "\n".join(a_res.stdout.strip().splitlines()[-3:]) if a_res.stdout.strip() else "(no stdout)"
+        if a_res.returncode == 0:
+            check("scripts/test_auth.py exits 0", True, f"stdout tail: {a_res.stdout.strip().splitlines()[-1]}")
+        else:
+            check(
+                "scripts/test_auth.py exits 0",
+                False,
+                f"returncode={a_res.returncode}\nSTDERR:\n{a_res.stderr.strip()}\nSTDOUT TAIL:\n{a_tail}",
+            )
+    except Exception as exc:
+        check("scripts/test_auth.py exits 0", False, f"{type(exc).__name__}: {exc}")
+
+    print("\n=== 11b. POSTGRESQL AUTH & MIGRATION EVAL SUITE ===")
+    try:
+        pg_res = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "test_auth_postgres.py")],
+            cwd=str(ROOT),
+            env=sub_env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=120,
+        )
+        pg_tail = "\n".join(pg_res.stdout.strip().splitlines()[-3:]) if pg_res.stdout.strip() else "(no stdout)"
+        if pg_res.returncode == 0:
+            check("scripts/test_auth_postgres.py exits 0", True, f"stdout tail: {pg_res.stdout.strip().splitlines()[-1]}")
+        else:
+            check(
+                "scripts/test_auth_postgres.py exits 0",
+                False,
+                f"returncode={pg_res.returncode}\nSTDERR:\n{pg_res.stderr.strip()}\nSTDOUT TAIL:\n{pg_tail}",
+            )
+    except Exception as exc:
+        check("scripts/test_auth_postgres.py exits 0", False, f"{type(exc).__name__}: {exc}")
+
+    print("\n=== 12. TRACKED SECRETS & DB SAFETY CHECK ===")
+    try:
+        g_res = subprocess.run(
+            ["git", "ls-files"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=30,
+        )
+        tracked = [ln.strip() for ln in g_res.stdout.splitlines() if ln.strip()]
+        bad_tracked = [
+            f for f in tracked
+            if f.endswith((".db", ".sqlite", ".sqlite3"))
+            or f.endswith(".streamlit/secrets.toml")
+            or f == ".env"
+            or f.startswith(".auth_local/")
+        ]
+        check("No .db / .sqlite / secrets.toml / .env tracked in git", g_res.returncode == 0 and len(bad_tracked) == 0, str(bad_tracked))
+    except Exception as exc:
+        check("No .db / .sqlite / secrets.toml / .env tracked in git", False, f"{type(exc).__name__}: {exc}")
 
     print(f"\n=== SUMMARY: {passed} PASSED, {failed} FAILED ===")
     if failed > 0:

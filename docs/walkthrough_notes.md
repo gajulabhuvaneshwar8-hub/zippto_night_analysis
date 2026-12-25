@@ -56,3 +56,11 @@
 1. **Weekly Digest & Email (20s):** Open **Alerts & CFO Report** → scroll to **Weekly KPI Digest & Email Delivery** (`Week 16 vs Week 15`). Point out `Dry-Run / Preview Mode` badge (zero SMTP secrets needed), live HTML preview, and downloadable **Weekly PDF / HTML / `.eml`** (also automated in `.github/workflows/weekly_report.yml`).
 2. **Voice Analyst (20s):** Open **AI Analyst** → expand **Ask by Voice** (`en-IN` / `en-US` browser mic or demo chip *"Which city is losing money?"*) → click **Listen** on the assistant answer. Emphasize: *"Zero separate math — voice routes straight through the same SQL-guarded DuckDB engine."*
 3. **ML & Drift Monitor (20s):** Open **ML & Drift Monitor** → show the **Leakage Audit** (`Train <= Wk 14`, `Test Wks 15–16`), **Demand** (`Ridge` MAE `4.616` vs `4.807` trailing-14d), **Delay Risk** (honestly showing `Baseline: City x hour-band rate` winning Brier `0.2126` because no live rider/traffic data exists), test one order in the **Single-Order Scorer**, and flag **Drift `actual_orders` PSI `0.1200` (`WATCH`)**.
+
+---
+
+## 5. Login, Register & Guest Demo Access (`app/auth.py`, `app/auth_ui.py`)
+
+- **Gate before data load:** `render_auth_gate()` runs right after `st.set_page_config(...)` and calls `st.stop()` when logged out, so unauthenticated visitors never trigger Parquet/DuckDB queries.
+- **1-click judge access:** Click **Continue as Guest (Demo Viewer)** (`AUTH_ALLOW_GUEST=true` by default) to explore every tab, AI Analyst, Voice, Alerts, CFO PDF, ML & Drift, and Dry-Run email drafts.
+- **Security & persistence:** PBKDF2-HMAC-SHA256 (`600,000` iterations, 16-byte salt), `hmac.compare_digest`, parameterized SQL, 5-attempt lockout, `viewer`-only self-registration, and `analyst`/`admin` gating only on live SMTP dispatch. Set `DATABASE_URL` in Streamlit Secrets for persistent **Supabase PostgreSQL** (RLS-locked `sql/09_auth_users_postgres.sql`); local SQLite (`.auth_local/users.db`) remains as rollback/demo storage when `DATABASE_URL` is unset.

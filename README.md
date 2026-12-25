@@ -91,6 +91,15 @@ All 3 v3 features work out-of-the-box with **zero API keys** and **zero SMTP cre
    - Strict temporal split (`Train <= Wk 14` | `Test Wks 15–16`), explicit leakage audit (`ml_leakage_audit.csv`), and PSI/KS drift checks (`Ref Wks 9–12` vs `Cur Wks 13–16`).
    - **Honest baseline wins reported:** `Ridge` wins Store-Night Demand (`MAE 4.616` vs `4.807` trailing-14d) & Profitability (`MAE ₹298.31` vs `₹301.38` decomposed unit econ), while **`Baseline: City x hour-band rate`** wins Delivery-Delay Risk by Brier (`0.2126`, tied with `LogisticRegression`, ROC-AUC `0.5459` vs `0.5462`) because no live rider-queue/traffic/weather features exist.
 
+## Authentication, Guest Demo Mode & RBAC (`app/auth.py`, `app/auth_ui.py`)
+
+- **Persistent Supabase PostgreSQL + SQLite rollback:** Set `DATABASE_URL` in Streamlit Secrets (or env) to persist accounts in **Supabase PostgreSQL** (`psycopg[binary]>=3.1`, SSL `sslmode=require`, PgBouncer-safe `prepare_threshold=None`, Row Level Security enabled via [sql/09_auth_users_postgres.sql](sql/09_auth_users_postgres.sql)). When `DATABASE_URL` is unset (or `AUTH_STORAGE_BACKEND="sqlite"`), local SQLite (`.auth_local/users.db`, gitignored) remains active as a rollback/demo fallback. If `DATABASE_URL` is configured and unreachable, the app returns a safe generic error and **never** silently falls back to SQLite or leaks credentials.
+- **Security controls:** `hashlib.pbkdf2_hmac("sha256", ..., 600_000)` with random 16-byte salts, `hmac.compare_digest`, parameterized SQL (`%s` / `?`), generic login errors, and persistent 5-attempt / 5-minute lockout.
+- **1-click Guest demo access:** Judges can click **Continue as Guest (Demo Viewer)** (controlled by `AUTH_ALLOW_GUEST`, default `true`) to inspect all dashboards, AI Analyst, Voice, Alerts, CFO PDF, ML & Drift, and Dry-Run email/report downloads immediately.
+- **Lightweight RBAC:** Self-registration always assigns `viewer` (no role dropdown). Live SMTP dispatch (`send_live_email`) requires `analyst` or `admin`. Optional admin seeding uses `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` only (documented in `.streamlit/secrets.toml.example`).
+- **Safe migration CLI:** `python scripts/migrate_auth_sqlite_to_postgres.py` (dry-run default; pass `--apply` with `DATABASE_URL` set to copy existing SQLite hashes/roles idempotently with `ON CONFLICT DO NOTHING`).
+- **Auth test suites:** `python scripts/test_auth.py` and `python scripts/test_auth_postgres.py` (optional live test runs when `TEST_DATABASE_URL` or `DATABASE_URL` is set).
+
 ## Deploying on Streamlit Community Cloud
 
 1. Push to GitHub (`data/orders.csv` and `zippto.duckdb` are excluded via `.gitignore`; `app/data/` is self-contained at `~12 MB`).
